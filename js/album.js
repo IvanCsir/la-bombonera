@@ -1,4 +1,5 @@
-// El álbum de figuritas: de dos a seis hojas por año. Mirarlo puede cualquiera; para juntar hay que entrar con Google o con X.
+// El álbum de figuritas: el puesto, con los sobres y los cambios, y el libro, que se lee a pantalla completa.
+// Mirarlo puede cualquiera; para juntar hay que entrar con Google o con X.
 // Lo que tiene cada uno está en el servidor, que sortea los sobres y hace los cambios: ver supabase/album.sql.
 import { $, bajar, cuantos, esc, foto, guardado, suave } from './base.js';
 import { CANJE, EN_SOBRE, EPOCAS, epocaDe, repetidas, TOPE, VACIO } from './album-motor.js';
@@ -13,7 +14,8 @@ const lista = l => l.join(', ').replace(/, ([^,]*)$/, ' y $1');
 const rotuloEpoca = ([d, h]) => d === 1908 ? '1908 a 1919' : `${d} a ${Math.min(h, ultimo)}`;
 let D, E = VACIO, dentro = false, actual = -1, ultimo;
 const paginas = {}, figus = {};
-const vistas = []; // cada una son las dos hojas que se ven juntas: { p, h, izq, der }; izq es null en la hoja del año
+const vistas = []; // lo que se ve de una vez: { p, h, hash, hojas }, con dos hojas, o una en las pantallas paradas. Cada hoja: { anio, figus, C, F }
+const pantalla = f => { if (QUIETO || !document.startViewTransition) return f(); const t = document.startViewTransition(f); t.ready.catch(() => {}); t.finished.catch(() => {}); };
 
 // Los pedidos van de a uno y en orden: si no, una respuesta vieja podría pisar a una nueva
 let cola = Promise.resolve();
@@ -31,14 +33,15 @@ const nombrePartido = f => f.pen?.[0] > f.pen?.[1] ? `Por penales a ${f.r}` : f.
 const titulo = f => f.k[0] === 'p' ? nombrePartido(f) : nombreDe(f);
 const detalle = f => f.k[0] === 'j' ? `${f.pj} PJ${f.g ? `, ${cuantos(f.g, 'gol', 'goles')}` : ''}` : f.k[0] === 'p' ? (f.oro ? `Campeón: ${f.t}` : f.t) : deTipo(f, 'e') ? f.t : deTipo(f, 't') ? `Final con ${f.r}` : `Camiseta de ${f.a}`;
 const clase = f => `figu ${{ j: 'de-jugador', p: 'de-partido', e: 'de-equipo', r: 'de-ropa', t: 'de-trofeo' }[f.k[0]]}${f.oro ? ' dorada' : ''}`;
-const imagen = f => f.k[0] === 'j' ? foto(jugador(f)) : `<span class="cara"><img src="fotos/${'pe'.includes(f.k[0]) ? `album/${f.foto}` : deTipo(f, 't') ? `trofeos/${f.foto}` : `camisetas/${f.k.slice(1)}-chica.webp`}" alt="" loading="lazy"></span>`;
+const ruta = f => `fotos/${f.k[0] === 'j' ? `jugadores/${f.k.slice(1)}.jpg` : 'pe'.includes(f.k[0]) ? `album/${f.foto}` : deTipo(f, 't') ? `trofeos/${f.foto}` : `camisetas/${f.k.slice(1)}-chica.webp`}`;
+const imagen = f => f.k[0] === 'j' ? foto(jugador(f)) : `<span class="cara"><img src="${ruta(f)}" alt="" loading="lazy"></span>`;
 const cuerpo = f => `${imagen(f)}<span class="pie"><b>${esc(deTipo(f, 't') ? f.t.replace(/ \d+$/, '') : titulo(f))}</b><small>${esc(deTipo(f, 't') ? `${f.a}, con ${f.r}` : detalle(f))}</small></span>`;
 
 // ---- Las hojas ----
-// Todas miden lo mismo y van llenas: 4 columnas por 4 filas, o 3 por 5 en el celular (los mismos números están en
-// album.css). Para que no queden huecos algunas figuritas van más grandes: en cada hoja, primero las que más jugaron.
-const chica = matchMedia('(max-width:520px)');
-const tamano = () => chica.matches ? [3, 5] : [4, 4];
+// Todas miden lo mismo y van llenas: 4 columnas por 3 filas, o 3 por 4 cuando la pantalla está parada y se ve una sola hoja.
+// Para que no queden huecos algunas figuritas van más grandes: en cada hoja, primero las que más jugaron.
+const parada = matchMedia('(max-aspect-ratio:1/1)');
+const tamano = () => parada.matches ? [3, 4] : [4, 3];
 function ubicar(cajas, porTipo, filas, columnas, espejo) {
   const area = c => c[3] * c[4], hoja = [];
   // Las grandes arriba, y de un lado o del otro según la hoja
@@ -46,33 +49,31 @@ function ubicar(cajas, porTipo, filas, columnas, espejo) {
   for (const [t, x, y, w, h] of lugares) { const f = porTipo[t].shift(); f.caja = [x, y, w, h]; hoja.push(f); }
   return hoja.sort((a, b) => a.caja[1] - b.caja[1] || a.caja[0] - b.caja[0]);
 }
-// La primera hoja de figuritas acompaña a la del año; el resto va de a pares
+// La primera hoja es la del año, con la foto del equipo
 function repartir(p) {
-  const [C, F] = tamano();
+  const [C, F] = tamano(), juntas = parada.matches ? 1 : 2;
   p.vistas = [];
-  if (p.especial) { // los trofeos: doce bajo el título y el resto enfrente
-    p.vistas.push(vistas.length);
-    p.primeras = p.figus.slice(0, 12);
-    for (const f of p.primeras) f.caja = null;
-    const der = p.figus.slice(12);
-    ubicar(armar(C, F, { t: der.length }).cajas, { t: [...der] }, F, C, false);
-    p.figus.forEach((f, i) => { f.n = i + 1; f.v = vistas.length; });
-    vistas.push({ p, h: 1, izq: null, der, hash: '#trofeos' });
-    return;
+  let hojas;
+  if (p.especial) { // los trofeos: dos o tres filas bajo el título y el resto enfrente, un poco más chicos
+    const n = C * (F - 1), [C2, F2] = parada.matches ? [3, 5] : [5, 3], resto = p.figus.slice(n);
+    for (const f of p.figus) f.caja = null;
+    ubicar(armar(C2, F2, { t: resto.length }).cajas, { t: [...resto] }, F2, C2, false);
+    hojas = [{ anio: true, figus: p.figus.slice(0, n), C, F: F - 1 }, { figus: resto, C: C2, F: F2 }];
+  } else {
+    const de = t => p.figus.filter(f => f.k[0] === t), [equipo, ...otros] = de('e'), v = de('j');
+    v.splice(5, 0, ...de('r'));
+    const porTipo = { a: [...otros, ...de('p')], v };
+    p.equipo = equipo;
+    equipo.caja = null;
+    hojas = [{ anio: true, figus: [equipo] }, ...repartirHojas(C, F, porTipo.a.length, v.length, juntas).map((cajas, i) => ({ figus: ubicar(cajas, porTipo, F, C, i % 2 === 1), C, F }))];
   }
-  const de = t => p.figus.filter(f => f.k[0] === t), [equipo, ...otros] = de('e'), v = de('j');
-  v.splice(5, 0, ...de('r'));
-  const porTipo = { a: [...otros, ...de('p')], v };
-  const hojas = repartirHojas(C, F, porTipo.a.length, v.length).map((cajas, i) => ubicar(cajas, porTipo, F, C, i % 2 === 1));
-  p.equipo = equipo;
-  equipo.caja = null;
-  for (let i = 0; i < hojas.length; i += i ? 2 : 1) {
-    const izq = i ? hojas[i] : null, der = hojas[i ? i + 1 : 0];
+  hojas.flatMap(x => x.figus).forEach((f, i) => { f.n = i + 1; });
+  for (let i = 0; i < hojas.length; i += juntas) {
+    const h = i / juntas + 1, estas = hojas.slice(i, i + juntas);
     p.vistas.push(vistas.length);
-    for (const f of [...(izq ?? [equipo]), ...der]) f.v = vistas.length;
-    vistas.push({ p, h: p.vistas.length, izq, der, hash: i ? `#${p.a}-${p.vistas.length}` : `#${p.a}` });
+    for (const f of estas.flatMap(x => x.figus)) f.v = vistas.length;
+    vistas.push({ p, h, hojas: estas, hash: h > 1 ? `#${p.a}-${h}` : `#${p.a}` });
   }
-  [equipo, ...hojas.flat()].forEach((f, i) => { f.n = i + 1; });
 }
 const nuevasEn = v => E.nuevas.filter(k => figus[k]?.v === v);
 function lugar(f) {
@@ -81,74 +82,127 @@ function lugar(f) {
     ? `<button type="button" class="${clase(f)}${E.nuevas.includes(f.id) ? ' pega' : ''}" data-id="${f.id}" style="--gira:${f.k[0] === 'e' ? 0 : ((f.n * 7) % 5 - 2) * .45}deg;--orden:${nuevasEn(f.v).indexOf(f.id)}">${cuerpo(f)}${c > 1 ? `<span class="veces" aria-label="Tenés ${c}">×${c}</span>` : ''}</button>`
     : `<button type="button" class="hueco${f.oro ? ' oro' : ''}" data-id="${f.id}" aria-label="Te falta la ${f.n}: ${esc(titulo(f))}"><b>${f.n}</b><span>${esc(titulo(f))}</span>${f.k[0] === 'e' ? `<small>${esc(f.t)}</small>` : ''}</button>`;
 }
-const lugares = l => `<ul class="lugares">${l.map(f => { const [x, y, w, h] = f.caja ?? []; return `<li${f.caja ? ` class="${h > 1 && w > 1 ? 'gran' : w > 1 && 'jr'.includes(f.k[0]) ? 'acostada' : ''}" style="grid-area:${y + 1}/${x + 1}/span ${h}/span ${w}"` : ''}>${lugar(f)}</li>`; }).join('')}</ul>`;
-function hojaAnio({ p, h, izq }) {
-  if (izq) return `<header><h2>${p.a}</h2><span>Hoja ${h} de ${p.vistas.length}</span></header>${lugares(izq)}`;
-  if (p.especial) return `<header><h2>${esc(p.lema)}</h2></header><p class="texto">${esc(p.texto)}</p>${lugares(p.primeras)}`;
+const lugares = ({ figus: l, C, F }) => `<ul class="lugares" style="--c:${C};--f:${F}">${l.map(f => { const [x, y, w, h] = f.caja ?? []; return `<li${f.caja ? ` class="${h > 1 && w > 1 ? 'gran' : w > 1 && 'jr'.includes(f.k[0]) ? 'acostada' : ''}" style="grid-area:${y + 1}/${x + 1}/span ${h}/span ${w}"` : ''}>${lugar(f)}</li>`; }).join('')}</ul>`;
+function deAnio({ p, hojas }) {
+  if (p.especial) return `<h2>${esc(p.lema)}</h2><p class="texto">${esc(p.texto)}</p>${lugares(hojas[0])}`;
   const [g, e, l] = p.n, gol = p.gol && D.jugadores[p.gol[0]][0];
   return `<header><h2>${p.a}</h2><p class="lema">${esc(p.lema)}</p></header>
-    ${p.copas.length ? `<ul class="copas" aria-label="Títulos">${p.copas.map(c => `<li>Campeón<b>${esc(c)}</b></li>`).join('')}</ul>` : ''}
+    ${p.copas.length ? `<ul class="copas" aria-label="Títulos">${p.copas.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
     <div class="grande">${lugar(p.equipo)}</div>
     <p class="texto">${esc(p.texto)}</p>
     <dl class="numeros"><div><dt>Ganó</dt><dd>${g}</dd></div><div><dt>Empató</dt><dd>${e}</dd></div><div><dt>Perdió</dt><dd>${l}</dd></div>${gol ? `<div class="gol"><dt>Goleador</dt><dd>${esc(gol)}, ${p.gol[1]}</dd></div>` : ''}</dl>`;
 }
-function hojaFigus({ p, der }) {
-  const n = tiene(p), van = p.figus.length;
-  return `<header><h3>${n === van ? (p.especial ? 'Vitrina completa' : 'Año completo') : `Tenés ${n} de ${van}`}</h3><i class="llena" style="--van:${n / van}"></i></header>${lugares(der)}`;
+// El número grande cruza las dos páginas: cada una dibuja su mitad
+const hojasDe = vista => vista.hojas.map((x, i) => `<section class="hoja ${i ? 'der' : 'izq'}${x.anio ? ' de-anio' : ''}${vista.p.especial ? ' especial' : ''}${vista.p.especial || vista.p.copas.length ? ' campeon' : ''}" data-epoca="${vista.p.especial ? 't' : epocaDe(vista.p.a)}"><i class="cifra" aria-hidden="true">${vista.p.especial ? vista.p.figus.length : String(vista.p.a).slice(-2)}</i>${x.anio ? deAnio(vista) : lugares(x)}</section>`).join('');
+
+// Dar vuelta la hoja. Lo nuevo ya está abajo; encima van la página que no se mueve y la que gira, con sus dos caras.
+const GIRO = 720;
+let terminar = null;
+function girar(sentido, viejas) {
+  const libro = $('libro'), nuevas = [...libro.children].map(x => x.cloneNode(true)), una = nuevas.length === 1;
+  const capa = document.createElement('div'), hoja = document.createElement('div');
+  capa.className = 'giro';
+  capa.inert = true;
+  hoja.className = 'vuelta';
+  const frente = una ? (sentido > 0 ? viejas[0] : nuevas[0]) : (sentido > 0 ? viejas[1] : nuevas[1]);
+  const dorso = una ? Object.assign(document.createElement('section'), { className: 'hoja' }) : (sentido > 0 ? nuevas[0] : viejas[0]);
+  frente.classList.add('frontal');
+  dorso.classList.add('dorsal');
+  hoja.append(frente, dorso);
+  if (!una) capa.append(sentido > 0 ? viejas[0] : viejas[1]);
+  else if (sentido < 0) capa.append(viejas[0]);
+  capa.append(hoja);
+  libro.append(capa);
+  const pasos = [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-180deg)' }];
+  hoja.animate(sentido > 0 ? pasos : pasos.reverse(), { duration: GIRO, easing: 'cubic-bezier(.45,.05,.3,1)', fill: 'forwards' });
+  const reloj = setTimeout(() => terminar?.(), GIRO);
+  terminar = () => { clearTimeout(reloj); capa.remove(); terminar = null; };
 }
-function mostrar(v, { sentido = 0, foco = false } = {}) {
+function mostrar(v, { sentido = 0 } = {}) {
+  terminar?.();
+  const vista = vistas[v], { p, h, hash } = vista, libro = $('libro'), abierto = actual >= 0, gira = sentido && abierto && !QUIETO;
+  const viejas = gira ? [...libro.children] : [];
   actual = v;
-  const vista = vistas[v], { p, h, hash } = vista, libro = $('libro');
-  libro.classList.toggle('campeon', !!p.especial || p.copas.length > 0);
-  libro.classList.toggle('especial', !!p.especial);
-  libro.classList.toggle('sigue', h > 1);
-  libro.dataset.epoca = p.especial ? 't' : epocaDe(p.a);
-  $('hojaAnio').className = `hoja ${h > 1 ? 'hoja-figus' : 'hoja-anio'}`;
-  $('hojaAnio').innerHTML = hojaAnio(vista);
-  $('hojaFigus').innerHTML = hojaFigus(vista);
-  libro.hidden = $('pasar').hidden = false;
-  if (sentido && !QUIETO) libro.animate([{ transform: `perspective(1800px) translateX(${sentido * 26}px) rotateY(${sentido * -7}deg)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.7,.2,1)' });
+  document.body.classList.add('leyendo');
+  $('inicio').hidden = true;
+  $('lector').hidden = false;
+  libro.style.setProperty('--espera', gira ? `${GIRO - 100}ms` : '.3s');
+  libro.innerHTML = hojasDe(vista);
+  if (gira) girar(sentido, viejas);
+  const n = tiene(p), van = p.figus.length, partes = p.vistas.length;
+  $('donde').innerHTML = `<b>${p.especial ? 'Trofeos' : p.a}</b><span>${n === van ? (p.especial ? 'Vitrina completa' : 'Año completo') : `Tenés ${n} de ${van}`}${partes > 1 ? `<span>, hoja ${h} de ${partes}</span>` : ''}</span><i class="llena" style="--van:${n / van}"></i>`;
   for (const [id, d, t] of [['antes', -1, 'anterior'], ['despues', 1, 'siguiente']]) {
-    const b = $(id), otra = vistas[v + d];
-    b.disabled = !otra;
-    b.innerHTML = !otra ? '' : otra.p === p ? `<span>Hoja ${t}</span>${otra.h} de ${p.vistas.length}` : otra.p.especial ? '<span>Especial</span>Trofeos' : `<span>Año ${t}</span>${otra.p.a}`;
+    const otra = vistas[v + d];
+    $(id).disabled = !otra;
+    $(id).setAttribute('aria-label', `Hoja ${t}${!otra ? '' : otra.p.especial ? ', trofeos' : `, ${otra.p.a}`}`);
+    for (const f of otra?.hojas.flatMap(x => x.figus) ?? []) if (E.tengo[f.id]) new Image().src = ruta(f);
   }
   // Al verlas ya quedan pegadas
   const pegadas = nuevasEn(v);
   if (pegadas.length) { E = { ...E, nuevas: E.nuevas.filter(k => !pegadas.includes(k)) }; pedir('pegar', { p_figuritas: pegadas }).catch(() => {}); }
   if (location.hash !== hash) history.replaceState(null, '', hash);
+  guardado.poner('album.anio', p.a);
   document.title = `${p.especial ? '' : `${p.a}: `}${p.lema}${h > 1 ? `, hoja ${h}` : ''}. El álbum de Boca`;
   $('aviso').textContent = '';
   tablero();
-  // Si quedan otras por pegar, que se vean los enlaces para seguir
-  if (foco) ($('porPegar').hidden ? libro : $('porPegar')).scrollIntoView({ block: 'start', behavior: suave });
+}
+const TITULO = document.title;
+function cerrarLibro() {
+  if (actual < 0) return;
+  terminar?.();
+  actual = -1;
+  document.body.classList.remove('leyendo');
+  $('lector').hidden = true;
+  $('inicio').hidden = false;
+  document.title = TITULO;
+  tablero();
+}
+const repintar = () => actual < 0 ? tablero() : mostrar(actual);
+// Abre el libro en una hoja, o la da vuelta si ya está abierto
+function abrirEn(v) {
+  if (actual >= 0) return v === actual ? mostrar(v) : ir(v);
+  history.pushState(null, '', vistas[v].hash);
+  pantalla(() => { mostrar(v); $('libro').focus({ preventScroll: true }); });
 }
 
-// ---- Los sobres y el índice ----
+// ---- El puesto y el índice ----
+const DE_MUESTRA = ['2007-j', '1981-j', '2000-j', '1977-j', '1963-j']; // sin cuenta, el que más jugó de esos años: se completa al cargar
+const hora = +new Intl.DateTimeFormat('es-AR', { hour: 'numeric', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date());
+const LUZ = hora < 5 || hora > 20 ? 'noche' : hora < 6 ? 'alba' : hora < 8 ? 'amanecer' : hora < 11 ? 'manana' : hora < 16 ? 'dia' : hora < 19 ? 'tarde' : hora < 20 ? 'atardecer' : 'anochecer';
+for (const x of document.querySelectorAll('[data-luz]')) x[x.tagName === 'IMG' ? 'src' : 'srcset'] = `fotos/portada/${LUZ}-${x.dataset.luz}.webp`;
 function tablero() {
   const total = Object.keys(figus).length, mias = Object.keys(E.tengo).filter(k => figus[k]).length, r = repetidas(E);
   const llenas = D.paginas.filter(p => tiene(p) === p.figus.length).length;
   $('total').textContent = `${mias.toLocaleString('es-AR')} de ${total.toLocaleString('es-AR')}`;
   $('estado').textContent = mias ? [`Tenés ${cuantos(mias, 'figurita', 'figuritas')}`, r && cuantos(r, 'repetida', 'repetidas'), llenas && cuantos(llenas, 'año completo', 'años completos')].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' y $1') + '.'
     : 'Los jugadores de cada año, de 1908 a hoy. Con tu cuenta tenés dos sobres nuevos por día, con doce figuritas cada uno, y cambiás las repetidas con otros hinchas.';
-  $('kiosco').hidden = !dentro;
-  const sinVer = E.cambios.filter(c => !c.visto), esperan = E.pedidos.length;
-  $('cambiar').textContent = `Cambiar figuritas${esperan ? ` (${esperan} esperando)` : ''}`;
+  const sinVer = E.cambios.filter(c => !c.visto), esperan = E.pedidos.length, nuevas = E.nuevas.length;
   $('avisoCambio').hidden = !sinVer.length;
   $('avisoCambio').innerHTML = sinVer.length ? `${sinVer.length === 1 ? `¡Cambio hecho! ${esc(sinVer[0].con ?? 'Otro hincha')} te dio ${esc(titulo(figus[sinVer[0].recibi]))}, ${figus[sinVer[0].recibi].a}.` : `¡Se hicieron ${sinVer.length} de tus cambios!`} <button type="button" class="liso">Ver</button>` : '';
-  $('abrir').disabled = !E.sobres;
-  $('abrir').textContent = E.sobres ? 'Abrir un sobre' : 'No quedan sobres';
+  // Los objetos muestran lo que hay de verdad: los sobres que quedan y las últimas figuritas
+  $('abrir').disabled = dentro && !E.sobres;
+  $('abrir').firstElementChild.textContent = dentro && !E.sobres ? 'No quedan sobres' : 'Abrir un sobre';
+  $('cajaSobres').innerHTML = Array.from({ length: dentro ? E.sobres : 2 }, (_, i) => `<i class="envase" style="--i:${i}"></i>`).join('');
+  $('datoSobres').textContent = dentro && E.sobres ? `${E.sobres}` : '';
+  $('datoMias').textContent = nuevas ? `${nuevas} por pegar` : r ? cuantos(r, 'repetida', 'repetidas') : '';
+  $('datoCambios').textContent = sinVer.length ? '¡Cambio hecho!' : esperan ? `${esperan} esperando` : '';
+  $('datoAlbum').textContent = mias ? `${mias === total ? 100 : Math.max(1, Math.floor(mias / total * 100))}%` : '';
+  const muestra = [...E.nuevas, ...Object.keys(E.tengo).reverse(), ...DE_MUESTRA].filter(k => figus[k]).slice(0, 5).map(k => figus[k]);
+  $('pila').innerHTML = muestra.slice(0, 3).reverse().map((f, i) => `<i style="--i:${i}">${imagen(f)}</i>`).join('');
+  $('cartel').innerHTML = `${muestra.slice(3, 5).map(f => `<i>${imagen(f)}</i>`).join('')}<svg viewBox="0 0 48 30" aria-hidden="true"><path d="M2 9h38M32 2l8 7-8 7M46 22H8M16 15l-8 7 8 7"/></svg>`;
+  const vuelve = guardado.leer('album.anio');
+  $('abrirAlbum').href = `#${paginas[vuelve] ? vuelve : ultimo}`;
+  $('tapaAnios').textContent = `1908 a ${ultimo}`;
   falta();
-  const van = [...new Set(E.nuevas.filter(k => figus[k]).map(k => figus[k].v))].sort((a, b) => a - b).map(v => vistas[v]).filter((v, i, l) => v.p !== l[i - 1]?.p);
-  $('porPegar').hidden = !van.length;
-  $('porPegar').innerHTML = van.length ? `Te ${E.nuevas.length === 1 ? 'queda una figurita' : `quedan ${E.nuevas.length} figuritas`} por pegar, en ${lista([...van.slice(0, 12).map(v => `<a href="${v.hash}">${v.p.especial ? 'los trofeos' : v.p.a}</a>`), ...(van.length > 12 ? [cuantos(van.length - 12, 'año más', 'años más')] : [])])}.` : '';
-  $('indice').hidden = false;
+  // Con el libro abierto: la próxima hoja con figuritas por pegar
+  $('porPegar').hidden = !nuevas;
+  $('porPegar').textContent = nuevas ? `Pegar ${nuevas === 1 ? 'la que queda' : `las ${nuevas} que quedan`}` : '';
   const T = paginas.trofeos;
   $('decadas').innerHTML = `<section><h3>Especial</h3><ul class="ancha"><li><a href="#trofeos" class="campeon"${T === vistas[actual]?.p ? ' aria-current="page"' : ''} aria-label="Trofeos internacionales, ${tiene(T)} de ${T.figus.length}">Trofeos internacionales<i class="llena" style="--van:${tiene(T) / T.figus.length}"></i></a></li></ul></section>` + EPOCAS.map(ep => `<section><h3>${rotuloEpoca(ep)}</h3><ul>${D.paginas.filter(p => p.a >= ep[0] && p.a <= ep[1]).map(p =>
     `<li><a href="#${p.a}" class="${p.copas.length ? 'campeon' : ''}"${p === vistas[actual]?.p ? ' aria-current="page"' : ''} aria-label="${p.a}, ${tiene(p)} de ${p.figus.length}">${p.a}<i class="llena" style="--van:${tiene(p) / p.figus.length}"></i></a></li>`).join('')}</ul></section>`).join('');
 }
 function falta() {
-  if (!dentro) return;
+  if (!dentro) { $('proximo').textContent = ''; return; }
   if (claveDia() !== E.dia && claveDia() !== diaPedido) { diaPedido = claveDia(); return refrescar(); } // una vez por día: el reloj de acá puede estar mal
   const t = Math.floor((864e5 - (Date.now() - 3 * 36e5) % 864e5) / 60000), resta = t < 60 ? cuantos(t + 1, 'minuto', 'minutos') : `${Math.floor(t / 60)} h ${t % 60} min`;
   $('proximo').textContent = E.sobres >= TOPE ? `Tenés ${E.sobres} sobres, el máximo que se guarda.` : `${E.sobres ? `Te ${E.sobres === 1 ? 'queda un sobre' : `quedan ${E.sobres} sobres`}. ` : ''}Los próximos dos llegan en ${resta}.`;
@@ -175,12 +229,12 @@ async function entrar() {
       caja.innerHTML = '';
       pieDeCuenta($('pieCuenta'), entrar);
     }
-    mostrar(actual);
-    if (sumadas) $('aviso').textContent = `Pasamos a tu cuenta ${cuantos(sumadas, 'figurita', 'figuritas')} de este navegador. Las repetidas no pasan.`;
+    repintar();
+    if (sumadas) $('proximo').textContent = `Pasamos a tu cuenta ${cuantos(sumadas, 'figurita', 'figuritas')} de este navegador. Las repetidas no pasan.`;
   } catch (e) {
     if (/sin (sesion|apodo)/.test(e.message) && !entrar.otra) { entrar.otra = true; guardado.poner('apodo', null); return entrar(); }
     console.warn(e);
-    mostrar(actual);
+    repintar();
     caja.innerHTML = '<p>No se pudo cargar tu álbum. Revisá la conexión. <button type="button" class="liso">Reintentar</button></p>';
     caja.querySelector('button').onclick = entrar;
   }
@@ -200,7 +254,7 @@ async function refrescar() {
   try { poner(await pedir('mi_album')); }
   catch (e) { if (/sin (sesion|apodo)/.test(e.message)) sinSesion(); return; }
   cambios.alDia();
-  if (JSON.stringify(E.tengo) !== antes && !document.querySelector('dialog[open]')) mostrar(actual); else tablero();
+  if (JSON.stringify(E.tengo) !== antes && !document.querySelector('dialog[open]')) repintar(); else tablero();
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - ultima > 20000) refrescar(); });
 setInterval(() => { if (!document.hidden && E.pedidos.length) refrescar(); }, 60000);
@@ -208,15 +262,44 @@ setInterval(() => { if (!document.hidden && E.pedidos.length) refrescar(); }, 60
 // ---- Cambiar con otros ----
 let destino = null; // la hoja que se muestra al cerrar la ventana de cambios
 const cambios = montarCambios({ figus, clase, cuerpo, imagen, titulo, detalle, album: () => E, pedir, poner, refrescar, sinSesion, ver: id => { destino = figus[id].v; $('cambios').close(); } });
-$('cambios').addEventListener('close', () => { const v = destino; destino = null; if (dentro) mostrar(v ?? actual, { foco: v !== null }); });
-$('cambiar').onclick = $('avisoCambio').onclick = e => { if (e.target.closest('button')) cambios.abrir(); };
+$('cambios').addEventListener('close', () => { const v = destino; destino = null; if (dentro) v === null ? repintar() : abrirEn(v); });
+// Sin cuenta, los objetos llevan a los botones para entrar
+function conSesion(f) {
+  if (dentro) return f();
+  const b = $('cuenta').querySelector('button, input');
+  b?.scrollIntoView({ block: 'nearest', behavior: suave });
+  b?.focus({ preventScroll: true });
+  if (!QUIETO) $('cuenta').animate([{ transform: 'none' }, { transform: 'translateY(-10px)' }, { transform: 'none' }], { duration: 380, easing: 'ease-out' });
+}
+$('cambiar').onclick = () => conSesion(cambios.abrir);
+$('avisoCambio').onclick = e => { if (e.target.closest('button')) cambios.abrir(); };
+
+// ---- Mis figuritas: las que faltan pegar y las repetidas ----
+function mias() {
+  const caja = $('mias'), rep = Object.keys(E.tengo).filter(k => E.tengo[k] > 1 && figus[k]).sort((a, b) => E.tengo[b] - E.tengo[a] || figus[a].a - figus[b].a);
+  const tira = (l, nota) => `<ul class="elegir">${l.map(k => `<li><button type="button" class="${clase(figus[k])}" data-id="${k}">${cuerpo(figus[k])}</button><span class="sobran">${nota(k)}</span></li>`).join('')}</ul>`;
+  caja.innerHTML = `<div><header><h2>Mis figuritas</h2>${X}</header>
+    <section><h3>Por pegar</h3>${E.nuevas.length ? `<button type="button" class="entrar" id="pegarTodas">Pegarlas en el álbum</button>${tira(E.nuevas, k => figus[k].a)}` : `<p>${E.sobres ? 'No te queda ninguna. Abrí un sobre para sumar más.' : 'No te queda ninguna.'}</p>`}</section>
+    <section><h3>Repetidas</h3>${rep.length ? tira(rep, k => `${figus[k].a}, ${E.tengo[k] === 2 ? 'te sobra 1' : `te sobran ${E.tengo[k] - 1}`}`) : '<p>Todavía no tenés repetidas.</p>'}</section></div>`;
+  if (!caja.open) caja.showModal();
+}
+const pendiente = () => { const l = [...new Set(E.nuevas.map(k => figus[k].v))].sort((a, b) => a - b); return l.find(v => v > actual) ?? l[0]; };
+$('verMias').onclick = () => conSesion(mias);
+$('mias').addEventListener('click', e => {
+  const id = e.target.closest('[data-id]')?.dataset.id;
+  if (e.target === e.currentTarget || e.target.closest('.cerrar')) return e.currentTarget.close();
+  if (e.target.closest('#pegarTodas')) { e.currentTarget.close(); return abrirEn(pendiente()); }
+  if (!id) return;
+  e.currentTarget.close();
+  if (E.nuevas.includes(id)) abrirEn(figus[id].v); else lupa(id);
+});
+$('porPegar').onclick = () => abrirEn(pendiente());
 
 // ---- Abrir un sobre ----
-const RAYAS = '<i class="corte" aria-hidden="true"></i>';
 function apertura() {
   if (!E.sobres) return tablero();
   const caja = $('apertura');
-  caja.innerHTML = `<div><button type="button" class="sobre" id="sobre">${RAYAS}<span class="escudo"><img src="fotos/escudo.svg" alt=""></span><b>1908 a ${ultimo}</b><small>${EN_SOBRE} figuritas</small></button><p class="guia">Tocá el sobre para abrirlo</p></div>`;
+  caja.innerHTML = `<div><button type="button" class="sobre envase" id="sobre"><span class="escudo"><img src="fotos/escudo.svg" alt=""></span><b>1908 a ${ultimo}</b><small>${EN_SOBRE} figuritas</small></button><p class="guia">Tocá el sobre para abrirlo</p></div>`;
   $('sobre').onclick = async () => {
     const sobre = $('sobre'), guia = caja.querySelector('.guia');
     sobre.disabled = true;
@@ -246,7 +329,7 @@ function destapar({ salen, estrenos }) {
     <ul>${salen.map((k, i) => { const f = figus[k]; return `<li class="${'pe'.includes(f.k[0]) ? 'doble' : ''}" style="--orden:${i}"><span class="${clase(f)}">${cuerpo(f)}</span><span class="marca ${estrenos.includes(k) ? 'nueva' : ''}">${f.a}, ${estrenos.includes(k) ? 'nueva' : 'repetida'}</span></li>`; }).join('')}</ul>
     <div class="acciones">${n ? `<button type="button" class="entrar" id="pegar">Pegarlas en el álbum</button>` : ''}${E.sobres ? `<button type="button" class="${n ? 'liso' : 'entrar'}" id="otro">Abrir otro (${E.sobres})</button>` : ''}${n ? '' : '<button type="button" class="liso" id="cerrar">Cerrar</button>'}</div></div>`;
   caja.querySelector('h2').focus({ preventScroll: true });
-  if ($('pegar')) $('pegar').onclick = () => { caja.close(); mostrar(Math.min(...estrenos.map(k => figus[k].v)), { sentido: 1, foco: true }); };
+  if ($('pegar')) $('pegar').onclick = () => { caja.close(); abrirEn(Math.min(...estrenos.map(k => figus[k].v))); };
   if ($('otro')) $('otro').onclick = apertura;
   if ($('cerrar')) $('cerrar').onclick = () => caja.close();
 }
@@ -264,11 +347,12 @@ function lupa(id) {
     const pen = f.pen && ` Se definió por penales, ${f.pen[0]} a ${f.pen[1]}.`;
     caja.innerHTML = `<div>${X}<span class="${clase(f)}">${cuerpo(f)}</span><div class="datos"><h2>${esc(titulo(f))}</h2><p>${f.k[0] === 'j' ? `${rol ? `${esc(rol)}. ` : ''}En ${f.a} jugó ${cuantos(f.pj, 'partido', 'partidos')} e hizo ${f.g ? cuantos(f.g, 'gol', 'goles') : 'cero goles'}.` : f.k[0] === 'p' ? `${esc(f.t)}, el ${fecha(f.f)}, de ${{ L: 'local', V: 'visitante' }[f.c] ?? 'neutral'}.${pen || ''}`.replace('de neutral', 'en cancha neutral') : deTipo(f, 't') ? `${esc(detalle(f))}: ${lista(f.finales.map(g => `${g[0]} a ${g[1]} ${{ L: 'de local', V: 'de visitante' }[g[2]] ?? 'en cancha neutral'}`))}. ${f.finales.length > 1 ? 'El último partido fue' : 'Se jugó'} el ${fecha(f.f)}.${pen || ''}${f.nota ? ` ${esc(f.nota)}` : ''}` : `${esc(detalle(f))}.`}</p>${c > 1 ? `<p>Tenés ${c}: una pegada y ${cuantos(c - 1, 'repetida', 'repetidas')}.</p><button type="button" class="entrar" id="ofrecer">Ofrecerla para cambiar</button>` : ''}${link ? `<p><a href="${link[0]}">${link[1]}</a></p>` : ''}${cred ? `<p class="credito">Foto: <a href="${esc(cred[1])}">${esc(cred[0])}</a></p>` : ''}</div></div>`;
   } else {
-    caja.innerHTML = `<div>${X}<div class="datos"><h2>Te falta</h2><p>${esc(titulo(f))}, ${f.k[0] === 'e' ? esc(f.t) : f.k[0] === 't' ? 'para la vitrina' : `de ${f.a}`}.</p><p>${!dentro ? 'Entrá con tu cuenta para juntar figuritas: puede salir en cualquier sobre.' : r >= CANJE ? `Podés conseguirla ahora con ${CANJE} de tus ${r} repetidas, o buscar a alguien que la cambie por una.` : `Puede salir en cualquier sobre. También la podés cambiar por ${CANJE} repetidas${r ? `: por ahora tenés ${r}` : ''}.${r ? ' O buscar a alguien que la cambie por una.' : ''}`}</p>${dentro && r ? `<div class="acciones">${r >= CANJE ? `<button type="button" class="entrar" id="canjear">Usar ${CANJE} repetidas</button>` : ''}<button type="button" class="${r >= CANJE ? 'liso' : 'entrar'}" id="buscar">Buscarla en un cambio</button></div><p class="credito" role="status"></p>` : ''}</div></div>`;
+    caja.innerHTML = `<div>${X}<div class="datos"><h2>Te falta</h2><p>${esc(titulo(f))}, ${f.k[0] === 'e' ? esc(f.t) : f.k[0] === 't' ? 'para la vitrina' : `de ${f.a}`}.</p><p>${!dentro ? 'Entrá con tu cuenta para juntar figuritas: puede salir en cualquier sobre.' : r >= CANJE ? `Podés conseguirla ahora con ${CANJE} de tus ${r} repetidas, o buscar a alguien que la cambie por una.` : `Puede salir en cualquier sobre. También la podés cambiar por ${CANJE} repetidas${r ? `: por ahora tenés ${r}` : ''}.${r ? ' O buscar a alguien que la cambie por una.' : ''}`}</p>${dentro && r ? `<div class="acciones">${r >= CANJE ? `<button type="button" class="entrar" id="canjear">Usar ${CANJE} repetidas</button>` : ''}<button type="button" class="${r >= CANJE ? 'liso' : 'entrar'}" id="buscar">Buscarla en un cambio</button></div><p class="credito" role="status"></p>` : dentro ? '' : '<button type="button" class="entrar" id="aEntrar">Ir a entrar</button>'}</div></div>`;
+    if ($('aEntrar')) $('aEntrar').onclick = () => { caja.close(); $('volver').click(); };
     if ($('buscar')) $('buscar').onclick = () => { caja.close(); cambios.abrir({ busca: id }); };
     if ($('canjear')) $('canjear').onclick = async e => {
       e.target.disabled = true;
-      try { poner(await pedir('canjear', { p_figurita: id })); caja.close(); mostrar(f.v); $('aviso').textContent = `Conseguiste ${f.k[0] === 'e' ? 'la foto del equipo' : titulo(f)}.`; }
+      try { poner(await pedir('canjear', { p_figurita: id })); caja.close(); repintar(); $('aviso').textContent = `Conseguiste ${f.k[0] === 'e' ? 'la foto del equipo' : titulo(f)}.`; }
       catch (x) {
         if (/sin (sesion|apodo)/.test(x.message)) return sinSesion();
         console.warn(x);
@@ -283,42 +367,55 @@ function lupa(id) {
   caja.querySelector('.cerrar').onclick = () => caja.close();
   caja.showModal();
 }
-for (const id of ['lupa', 'apertura']) $(id).addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+for (const id of ['lupa', 'apertura', 'indice']) $(id).addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 $('libro').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) lupa(b.dataset.id); });
 
 // ---- Moverse ----
-const ir = (v, o) => { if (vistas[v] && v !== actual) { mostrar(v, { sentido: Math.sign(v - actual), ...o }); } };
+const ir = v => { if (vistas[v] && v !== actual) mostrar(v, { sentido: Math.sign(v - actual) }); };
 const deHash = () => { const v = vistas.findIndex(v => v.hash === location.hash); return v < 0 ? vistas.findIndex(v => v.hash === location.hash.replace(/-\d+$/, '')) : v; }; // esa hoja puede no existir en esta pantalla
-chica.addEventListener('change', () => {
-  if (actual < 0) return;
-  const { p, h } = vistas[actual];
+parada.addEventListener('change', () => {
+  const { p, h } = vistas[actual] ?? {};
   vistas.length = 0;
   for (const q of Object.values(paginas).sort((x, y) => (y.especial ?? 0) - (x.especial ?? 0) || x.a - y.a)) repartir(q);
-  mostrar(p.vistas[Math.min(h, p.vistas.length) - 1]);
+  if (p) mostrar(p.vistas[Math.min(h, p.vistas.length) - 1]);
 });
 $('antes').onclick = () => ir(actual - 1);
 $('despues').onclick = () => ir(actual + 1);
-$('kiosco').onsubmit = e => { e.preventDefault(); apertura(); };
-addEventListener('hashchange', () => ir(deHash(), { foco: true }));
-document.addEventListener('click', e => { const a = e.target.closest('#decadas a, #porPegar a'); if (a && a.hash === location.hash) { e.preventDefault(); mostrar(actual, { foco: true }); } });
+$('volver').onclick = () => {
+  history.pushState(null, '', location.pathname + location.search);
+  pantalla(() => { cerrarLibro(); $('abrirAlbum').focus({ preventScroll: true }); });
+};
+$('abrir').onclick = () => conSesion(apertura);
+addEventListener('hashchange', () => {
+  const v = deHash();
+  if (v < 0) pantalla(cerrarLibro); else if (actual < 0) pantalla(() => mostrar(v)); else ir(v);
+});
+for (const b of document.querySelectorAll('[data-indice]')) b.onclick = () => { $('indice').showModal(); $('indice').querySelector('[aria-current]')?.scrollIntoView({ block: 'center' }); };
+$('indice').addEventListener('click', e => {
+  const a = e.target.closest('#decadas a');
+  if (!a && !e.target.closest('.cerrar')) return;
+  $('indice').close();
+  if (a) { e.preventDefault(); abrirEn(vistas.findIndex(v => v.hash === a.hash)); }
+});
 addEventListener('keydown', e => {
-  if (document.querySelector('dialog[open]') || e.altKey || e.ctrlKey || e.metaKey) return;
-  if (e.key === 'ArrowLeft') ir(actual - 1); else if (e.key === 'ArrowRight') ir(actual + 1);
+  if (actual < 0 || document.querySelector('dialog[open]') || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === 'ArrowLeft') ir(actual - 1); else if (e.key === 'ArrowRight') ir(actual + 1); else if (e.key === 'Escape') $('volver').click();
 });
 let dedo = null;
-$('libro').addEventListener('touchstart', e => { dedo = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
-$('libro').addEventListener('touchend', e => {
+$('lector').addEventListener('touchstart', e => { dedo = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+$('lector').addEventListener('touchend', e => {
   if (!dedo) return;
   const x = e.changedTouches[0].clientX - dedo[0], y = e.changedTouches[0].clientY - dedo[1];
-  if (Math.abs(x) > 70 && Math.abs(x) > Math.abs(y) * 2) ir(actual + (x < 0 ? 1 : -1));
+  if (Math.abs(x) > 50 && Math.abs(x) > Math.abs(y) * 2) ir(actual + (x < 0 ? 1 : -1));
 }, { passive: true });
 
 try {
   D = await bajar('album.json');
   for (const p of [{ a: 'trofeos', especial: true, copas: [], ...D.trofeos }, ...D.paginas]) { paginas[p.a] = p; for (const f of p.figus) { f.a ??= p.a; f.id = `${p.a}-${f.k}`; f.r = f.r?.replace(PAIS, ''); figus[f.id] = f; } repartir(p); }
   ultimo = D.paginas.at(-1).a;
-  const pedida = deHash(), v = pedida < 0 ? paginas[ultimo].vistas[0] : pedida;
-  mostrar(v);
+  DE_MUESTRA.forEach((k, i) => { DE_MUESTRA[i] = paginas[parseInt(k)].figus.find(f => f.k[0] === 'j').id; });
+  const pedida = deHash();
+  if (pedida < 0) tablero(); else mostrar(pedida);
   entrar();
 } catch (e) {
   console.error(e);

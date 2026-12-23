@@ -39,10 +39,10 @@ export function armar(C, F, cuantas) {
   return r;
 }
 
-// Reparte apaisadas y verticales en 1, 3, 5… hojas llenas. Las apaisadas van parejas, para que no queden todas juntas
-export function repartirHojas(C, F, apaisadas, verticales) {
+// Reparte apaisadas y verticales en hojas llenas: 1, 3, 5… si se ven de a dos (paso 2), o las que hagan falta si se ven de a una (paso 1). Las apaisadas van parejas, para que no queden todas juntas
+export function repartirHojas(C, F, apaisadas, verticales, paso = 2) {
   const total = 2 * apaisadas + verticales;
-  for (let n = 1; n <= 9; n += 2) {
+  for (let n = 1; n <= 9; n += paso) {
     if (total > n * C * F) continue;
     const as = Array.from({ length: n }, (_, i) => Math.floor(apaisadas / n) + (i < apaisadas % n)), media = total / n, vistos = new Map();
     const desde = (i, quedan) => {
