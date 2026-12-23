@@ -30,7 +30,7 @@
 /* El buscador */
 .buscar label{display:block;font-weight:600;margin-bottom:.4rem}
 .caja{position:relative;display:grid;grid-template-columns:1fr auto;gap:.6rem}
-.caja input,.apodo input{min-width:0;height:54px;border:0;border-radius:4px;padding:0 1rem;background:#fff;color:var(--marino);font:600 1.1rem 'Instrument Sans',sans-serif}
+.caja input{min-width:0;height:54px;border:0;border-radius:4px;padding:0 1rem;background:#fff;color:var(--marino);font:600 1.1rem 'Instrument Sans',sans-serif}
 .caja input::placeholder{color:#56678f;font-weight:400}
 .caja button{height:54px;border:0;border-radius:4px;padding:0 1.1rem;background:var(--marino);color:#fff;font:600 1rem 'Instrument Sans',sans-serif;cursor:pointer}
 .opciones{position:absolute;z-index:3;top:calc(100% + 6px);left:0;right:0;margin:0;padding:.3rem;list-style:none;background:#fff;color:var(--marino);border-radius:4px;max-height:min(340px,46svh);overflow:auto;overscroll-behavior:contain;box-shadow:0 14px 34px rgba(5,29,86,.5)}
@@ -49,7 +49,7 @@
 .final p{margin-top:.6rem;max-width:40em}
 .final :focus-visible{outline-color:var(--marino)}
 .final .acciones{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.1rem;align-items:center}
-.final .acciones button,.final .otro,.apodo button{height:48px;border:0;border-radius:4px;padding:0 1.2rem;font:700 1rem 'Instrument Sans',sans-serif;cursor:pointer;background:var(--marino);color:#fff}
+.final .acciones button,.final .otro,.permiso .si{height:48px;border:0;border-radius:4px;padding:0 1.2rem;font:700 1rem 'Instrument Sans',sans-serif;cursor:pointer;background:var(--marino);color:#fff}
 .final .otro{display:inline-flex;align-items:center;background:none;color:var(--marino);padding:0 .3rem;font-weight:600}
 .final .chico{font-size:.95rem;font-variant-numeric:tabular-nums}
 .puesto button.ver,.puesto button.reintentar{border:0;background:none;color:inherit;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:.18em;padding:.3rem 0;cursor:pointer}
@@ -59,11 +59,14 @@
 .ingreso>div a.con-x{background:#000;border-color:#000;color:#fff}
 .ingreso svg{width:20px;height:20px;flex:none}
 .ingreso .chico:empty{display:none}
-.apodo{margin-top:1.3rem}
-.apodo label{font-weight:600;display:block;margin-bottom:.4rem}
-.apodo div{display:flex;gap:.6rem;max-width:26rem}
-.apodo input{flex:1;height:48px}
-.apodo button:disabled{opacity:.6;cursor:default}
+.permiso{margin-top:1.1rem}
+.permiso p{margin-top:.6rem}
+.permiso .si{margin-top:1rem}
+.permiso .si:disabled{opacity:.6;cursor:default}
+.permiso [role=status]:empty{display:none}
+.hincha{display:flex;align-items:center;gap:.7rem}
+.hincha .cara{flex:none;width:40px;height:40px;border-radius:50%}
+.hincha>div{min-width:0}
 
 /* Las ventanas: el ranking y el casillero de la grilla */
 dialog{border:0;padding:0;border-radius:6px;color:inherit;font:inherit;width:min(560px,calc(100vw - 1.6rem));max-width:none}
@@ -79,19 +82,18 @@ dialog::backdrop{background:rgba(5,29,86,.75)}
 .ranking nav [aria-pressed=true]{background:var(--marino);color:#fff}
 .ranking table{width:100%;border-collapse:collapse;margin-top:.8rem;font-variant-numeric:tabular-nums}
 .ranking th{font-size:.9rem;font-weight:600;text-align:left;padding:.3rem .5rem}
-.ranking td{padding:.55rem .5rem;vertical-align:baseline}
+.ranking td{padding:.55rem .5rem;vertical-align:middle}
 .ranking tbody tr+tr td{box-shadow:0 -1px 0 rgba(5,29,86,.15)}
 .ranking td:first-child{width:4rem;font:800 1.1rem Anybody,sans-serif;font-stretch:100%}
 .ranking td:last-child,.ranking th:last-child{text-align:right}
 .ranking td:last-child{font-weight:700}
-.ranking td span{display:block;font-size:.92rem}
+.ranking td div span{display:block;font-size:.92rem}
 .ranking td b{overflow-wrap:anywhere}
 .ranking .yo td{background:var(--oro)}
 .ranking .salto td{text-align:center}
 .ranking footer{padding:0;margin-top:1.3rem}
 .ranking footer:not(:empty){border-top:1px solid rgba(5,29,86,.2);padding-top:.2rem}
 .ranking footer .liso{padding:.35rem .5rem .35rem 0}
-.ranking .apodo input{box-shadow:inset 0 0 0 1px rgba(5,29,86,.35)}
 
 /* privacidad.html y creditos.html */
 .texto h2{font-size:clamp(1.3rem,2.4vw,1.7rem);margin-top:2.2rem}
@@ -107,5 +109,9 @@ dialog::backdrop{background:rgba(5,29,86,.75)}
   .partida{padding-top:.7rem}
   .reglas summary{padding:.7rem 0}
   .ranking nav button{padding:0 .75rem}
+  .ranking td,.ranking th{padding-left:.3rem;padding-right:.3rem}
+  .ranking td:first-child{width:2.6rem}
+  .ranking .hincha{gap:.6rem}
+  .ranking .hincha .cara{width:36px;height:36px}
   .ranking header{position:sticky;top:0;z-index:2;background:var(--hielo);margin-top:-1.2rem;padding:.6rem 0}
 }

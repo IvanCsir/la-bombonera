@@ -234,7 +234,7 @@ async function entrar() {
     repintar();
     if (sumadas) $('proximo').textContent = `Pasamos a tu cuenta ${cuantos(sumadas, 'figurita', 'figuritas')} de este navegador. Las repetidas no pasan.`;
   } catch (e) {
-    if (/sin (sesion|apodo)/.test(e.message) && !entrar.otra) { entrar.otra = true; guardado.poner('apodo', null); return entrar(); }
+    if (/sin (sesion|apodo)/.test(e.message) && !entrar.otra) { entrar.otra = true; guardado.poner('perfil', null); return entrar(); }
     console.warn(e);
     repintar();
     caja.innerHTML = '<p>No se pudo cargar tu álbum. Revisá la conexión. <button type="button" class="liso">Reintentar</button></p>';
@@ -243,7 +243,7 @@ async function entrar() {
 }
 // Se cerró la sesión, o se borró la cuenta desde otro lado
 function sinSesion() {
-  guardado.poner('apodo', null);
+  guardado.poner('perfil', null);
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
   entrar();
 }
@@ -268,7 +268,7 @@ $('cambios').addEventListener('close', () => { const v = destino; destino = null
 // Sin cuenta, los objetos llevan a los botones para entrar
 function conSesion(f) {
   if (dentro) return f();
-  const b = $('cuenta').querySelector('button, input');
+  const b = $('cuenta').querySelector('a, button');
   b?.scrollIntoView({ block: 'nearest', behavior: suave });
   b?.focus({ preventScroll: true });
   if (!QUIETO) $('cuenta').animate([{ transform: 'none' }, { transform: 'translateY(-10px)' }, { transform: 'none' }], { duration: 380, easing: 'ease-out' });

@@ -54,6 +54,14 @@ En el SQL Editor, en este orden: `juegos.sql` (ranking y cuentas), `album.sql` (
 
 ## Probar
 
-Terminá un juego en `http://localhost:8139`, entrá con cada cuenta, elegí un apodo y fijate que aparezca en el ranking. Para dejarlo limpio, «Borrar mi cuenta» al pie de esa ventana.
+Terminá un juego en `http://localhost:8139`, entrá con cada cuenta y fijate que aparezcan tu nombre y tu foto en el ranking. Para dejarlo limpio, «Borrar mi cuenta» al pie de esa ventana.
 
-Si alguien entra una vez con Google y otra con X, y las dos cuentas tienen el mismo mail verificado, Supabase las une en una sola. Con mails distintos son dos cuentas, cada una con su apodo.
+Si alguien entra una vez con Google y otra con X, y las dos cuentas tienen el mismo mail verificado, Supabase las une en una sola. Se ven el nombre y la foto de la última con la que entró. Con mails distintos son dos cuentas.
+
+## Ocultar un nombre o una foto
+
+En el SQL Editor, con el nombre como se ve en el ranking (de Google puede haber más de uno igual: ahí conviene buscar el `id` en `jugadores` y usar ése). Pasa a verse «Hincha», sin foto, y sigue así aunque vuelva a entrar:
+
+```sql
+update public.jugadores set oculto = true, apodo = 'Hincha', foto = null where apodo = '@usuario';
+```

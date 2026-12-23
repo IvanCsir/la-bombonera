@@ -1,6 +1,6 @@
 // La cuenta para el ranking y el álbum: se entra con Google o con X y la sesión la da Supabase Auth, sin biblioteca.
 // Los juegos del día no la necesitan; el álbum, sí. Los proveedores se activan en el panel de Supabase: ver «Ranking» en README.md.
-import { esc, guardado, JUEGOS } from './base.js';
+import { esc, guardado, JUEGOS, SILUETA } from './base.js';
 
 const BASE = 'https://hullsxudwdqwbyvwgmqg.supabase.co';
 const CLAVE = 'sb_publishable_q-IvXhfmbgpr8z1IkOiaKg_0uEKwAfE'; // publicable: es pública por diseño
@@ -10,17 +10,16 @@ export const conCuenta = () => !!guardado.leer('sesion');
 let aviso = ''; // por qué no se pudo entrar, para mostrarlo una vez al lado de los botones
 
 // ---- La sesión ----
-// Guardada: {token, refresco, vence, nombre}. El token dura una hora y se renueva solo.
+// Guardada: {token, refresco, vence}. El token dura una hora y se renueva solo.
 async function pedirToken(tipo, datos) {
   const r = await fetch(`${BASE}/auth/v1/token?grant_type=${tipo}`, { method: 'POST', headers: { apikey: CLAVE, 'Content-Type': 'application/json' }, body: JSON.stringify(datos), signal: AbortSignal.timeout(9000) });
   const x = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(x.msg ?? x.error_description ?? r.status), { estado: r.status });
-  const m = x.user?.user_metadata ?? {};
-  guardado.poner('sesion', { token: x.access_token, refresco: x.refresh_token, vence: Date.now() + x.expires_in * 1000, nombre: m.user_name ?? m.preferred_username ?? (m.full_name ?? m.name ?? '').split(' ')[0] });
+  guardado.poner('sesion', { token: x.access_token, refresco: x.refresh_token, vence: Date.now() + x.expires_in * 1000 });
   return x.access_token;
 }
 function olvidar() {
-  for (const k of ['sesion', 'apodo', ...Object.keys(JUEGOS).map(j => `${j}.puesto`)]) guardado.poner(k, null);
+  for (const k of ['sesion', 'perfil', 'avisado', ...Object.keys(JUEGOS).map(j => `${j}.puesto`)]) guardado.poner(k, null);
 }
 // de a una pestaña por vez: cada código de refresco sirve una sola vez
 const deAUno = f => navigator.locks ? navigator.locks.request('bombonera.sesion', f) : f();
@@ -88,7 +87,7 @@ const vuelta = (async () => {
   volvio = ida.desde;
   if (error) { aviso = error === 'access_denied' ? 'Cancelaste el ingreso. Podés probar de nuevo.' : 'No se pudo entrar. Probá de nuevo o usá la otra cuenta.'; return; }
   olvidar();
-  try { await (ficha ? pedirToken('id_token', { provider: 'google', id_token: ficha, nonce: ida.verificador }) : pedirToken('pkce', { auth_code: codigo, code_verifier: ida.verificador })); }
+  try { await (ficha ? pedirToken('id_token', { provider: 'google', id_token: ficha, nonce: ida.verificador }) : pedirToken('pkce', { auth_code: codigo, code_verifier: ida.verificador })); guardado.poner('avisado', true); }
   catch (e) { console.warn(e); aviso = 'No se pudo entrar. Probá de nuevo.'; }
 })();
 
@@ -106,17 +105,24 @@ const LOGO = {
 // Google no deja iniciar sesión en los navegadores de adentro de otras aplicaciones
 const ADENTRO = /Instagram|FBAN|FBAV|Messenger|Line\/|musical_ly|Bytedance|TikTok|Snapchat|; wv\)/i.test(navigator.userAgent);
 
-// Si falta entrar o elegir apodo, lo pide en `caja` y devuelve false. Con todo listo, true.
-// desde: lo que recibe `volvio` al regresar. seguir(): qué hacer cuando ya hay apodo. titulo: qué se ofrece.
+// Con quién se entró: {apodo, foto}, como lo ven los demás. El apodo lo arma el servidor con la cuenta: «@usuario» de X, o «Juan P.» de Google.
+export const perfil = () => guardado.leer('perfil');
+export const cara = foto => `<span class="cara">${SILUETA}${foto ? `<img src="${esc(foto)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`;
+
+// Si falta entrar o aceptar que se vean el nombre y la foto, lo pide en `caja` y devuelve false. Con todo listo, true.
+// desde: lo que recibe `volvio` al regresar. seguir(): qué hacer cuando ya está. titulo: qué se ofrece.
 export async function pedirCuenta(caja, { desde, seguir, titulo }) {
   await vuelta;
-  if (conCuenta() && !guardado.leer('apodo')) {
-    try { guardado.poner('apodo', await llamar('mi_cuenta')); }
-    catch (e) { if (!/sin sesion/.test(e.message)) throw e; olvidar(); }
+  if (conCuenta() && !perfil()) {
+    try {
+      // quien acaba de entrar ya leyó el aviso de los botones; quien entró cuando había apodos tiene que aceptar
+      const p = await llamar(guardado.leer('avisado') ? 'mostrar_cuenta' : 'mi_perfil');
+      if (!p.acepto) { pedirPermiso(caja, p, seguir); return false; }
+      guardado.poner('perfil', p);
+    } catch (e) { if (!/sin sesion/.test(e.message)) throw e; olvidar(); }
   }
-  if (!conCuenta()) botones(caja, desde, titulo);
-  else if (!guardado.leer('apodo')) pedirApodo(caja, seguir);
-  else return true;
+  if (conCuenta()) return true;
+  botones(caja, desde, titulo);
   return false;
 }
 
@@ -124,41 +130,37 @@ function botones(caja, desde, titulo) {
   caja.innerHTML = `<div class="ingreso"><p><b>${titulo}</b></p>
     <div>${[['google', 'Google'], ['x', 'X']].map(([k, n]) => `<a class="con-${k}" data-p="${k}">${LOGO[k]}Entrar con ${n}</a>`).join('')}</div>
     <p class="chico" role="status">${aviso}</p>
-    <p class="chico">${ADENTRO ? 'Para entrar con Google, abrí esta página en Chrome o Safari: desde esta aplicación no deja. ' : ''}Los demás ven sólo el apodo que elijas. <a href="privacidad.html">Qué guardamos</a></p></div>`;
+    <p class="chico">${ADENTRO ? 'Para entrar con Google, abrí esta página en Chrome o Safari: desde esta aplicación no deja. ' : ''}Los demás van a ver tu foto y tu nombre: el usuario, si entrás con X, o el nombre y la inicial del apellido, si entrás con Google. <a href="privacidad.html">Qué guardamos</a></p></div>`;
   aviso = '';
   for (const a of caja.querySelectorAll('[data-p]')) prepararEntrada(a, a.dataset.p, desde);
 }
 
-let campos = 0; // el pedido puede estar a la vez en el panel del final y en la ventana del ranking
-function pedirApodo(caja, seguir) {
-  const campo = `apodo${++campos}`, idea = (guardado.leer('sesion')?.nombre ?? '').replace(/_/g, ' ').trim().slice(0, 20);
-  caja.innerHTML = `<form class="apodo"><label for="${campo}">Elegí tu apodo</label>
-    <div><input id="${campo}" name="apodo" maxlength="20" autocomplete="nickname" spellcheck="false" required value="${esc(idea)}"><button>Guardar</button></div>
-    <p class="chico" role="status">Es el mismo para el ranking y para el álbum, y después no se puede cambiar.</p></form>`;
-  const f = caja.firstChild, nota = f.querySelector('p'), boton = f.querySelector('button');
-  f.onsubmit = async e => {
-    e.preventDefault();
-    boton.disabled = true;
-    try { guardado.poner('apodo', await llamar('registrar', { p_apodo: f.apodo.value })); seguir(); }
-    catch (x) {
-      boton.disabled = false;
-      if (/sin sesion/.test(x.message) || !conCuenta()) { olvidar(); return seguir(); }
-      nota.textContent = /usado/.test(x.message) ? 'Ese apodo ya lo tiene otro. Probá con uno distinto.'
-        : /invalido/.test(x.message) ? 'Ese apodo no se puede usar. Tiene que tener entre 2 y 20 letras o números.'
-        : 'No se pudo conectar. Revisá la conexión y probá de nuevo.';
+function pedirPermiso(caja, p, seguir) {
+  caja.innerHTML = `<div class="permiso"><p><b>Ya no se usan apodos</b></p><p>Ahora los demás ven la foto y el nombre de tu cuenta. Así vas a aparecer en el ranking y en los cambios del álbum:</p>
+    <p class="hincha">${cara(p.foto)}<b>${esc(p.apodo)}</b></p><button type="button" class="si">Aceptar</button><p class="chico" role="status"></p><div></div></div>`;
+  const si = caja.querySelector('.si');
+  si.onclick = async () => {
+    si.disabled = true;
+    try { guardado.poner('perfil', await llamar('mostrar_cuenta')); seguir(); }
+    catch (e) {
+      if (/sin sesion/.test(e.message)) { olvidar(); return seguir(); }
+      console.warn(e);
+      si.disabled = false;
+      caja.querySelector('[role=status]').textContent = 'No se pudo conectar. Revisá la conexión y probá de nuevo.';
     }
   };
+  pieDeCuenta(caja.querySelector('.permiso>div'), seguir, 'Si no querés, podés salir.');
 }
 
 // Al pie del ranking y del álbum: con quién se entró, y cómo salir o borrar todo
-export function pieDeCuenta(caja, seguir) {
-  caja.innerHTML = `<p>Entraste como <b>${esc(guardado.leer('apodo'))}</b>. <button type="button" class="liso">Cerrar sesión</button> <button type="button" class="liso">Borrar mi cuenta</button></p>`;
+export function pieDeCuenta(caja, seguir, texto = `Entraste como <b>${esc(perfil().apodo.replace(/\.$/, ''))}</b>.`) {
+  caja.innerHTML = `<p>${texto} <button type="button" class="liso">Cerrar sesión</button> <button type="button" class="liso">Borrar mi cuenta</button></p>`;
   const [fuera, borrar] = caja.querySelectorAll('button');
   fuera.onclick = async () => { await salir(); seguir(); };
   borrar.onclick = () => {
-    caja.innerHTML = '<p>Se borran tu cuenta, tu apodo, todos tus resultados del ranking y tu álbum con sus cambios. No se puede deshacer.</p><p><button type="button" class="liso">Sí, borrar todo</button> <button type="button" class="liso">No, dejarla</button></p>';
+    caja.innerHTML = '<p>Se borran tu cuenta, tu nombre, tu foto, todos tus resultados del ranking y tu álbum con sus cambios. No se puede deshacer.</p><p><button type="button" class="liso">Sí, borrar todo</button> <button type="button" class="liso">No, dejarla</button></p>';
     const [si, no] = caja.querySelectorAll('button');
-    no.onclick = () => pieDeCuenta(caja, seguir);
+    no.onclick = () => pieDeCuenta(caja, seguir, texto);
     si.onclick = async () => {
       si.disabled = no.disabled = true;
       try { await llamar('borrar_cuenta'); olvidar(); seguir(); }

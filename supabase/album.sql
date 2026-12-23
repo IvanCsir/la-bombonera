@@ -1,7 +1,7 @@
 -- El álbum de figuritas y los cambios entre personas. Va después de juegos.sql: usa sus jugadores, cuenta() y hoy_ar().
 -- Las figuritas que existen se cargan con figuritas.sql (sale de `node scripts/generar-catalogo.mjs`).
 --
--- Como en los juegos, nadie toca las tablas directo. Todas estas funciones piden sesión y apodo:
+-- Como en los juegos, nadie toca las tablas directo. Todas estas funciones piden sesión y figurar en jugadores (mostrar_cuenta):
 --   mi_album()                              sobres, figuritas, pedidos y cambios de quien llama
 --   abrir_sobre()                           doce al azar entre todas; {salen, estrenos, album}
 --   pegar(figuritas)                        las nuevas que ya se vieron en su hoja

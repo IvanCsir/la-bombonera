@@ -1,12 +1,12 @@
--- Ranking de los juegos del día. Aplicado en el proyecto hullsxudwdqwbyvwgmqg (migraciones «juegos» y «cuentas»):
+-- Ranking de los juegos del día. Aplicado en el proyecto hullsxudwdqwbyvwgmqg (migraciones «juegos», «cuentas», «nombre_y_foto» y «sin_apodos»):
 -- este archivo es cómo queda todo, para crearlo de cero.
 --
 -- Para figurar hay que iniciar sesión con Google o con X (Supabase Auth). Mirar los rankings puede cualquiera.
 -- Nadie lee ni escribe las tablas directo (RLS sin políticas y sin permisos): las páginas llaman a estas funciones,
---   mi_cuenta()                      el apodo de la cuenta, o null si todavía no eligió        (con sesión)
---   registrar(apodo)                 elige el apodo de la cuenta; después no cambia            (con sesión)
+--   mi_perfil()                      cómo se ve la cuenta, y si ya aceptó que se vea           (con sesión)
+--   mostrar_cuenta()                 acepta, y actualiza el nombre y la foto                   (con sesión)
 --   enviar(juego, dia, detalle)      guarda el resultado, uno por día y juego, y da el puesto  (con sesión)
---   borrar_cuenta()                  borra la cuenta con su apodo y sus resultados             (con sesión)
+--   borrar_cuenta()                  borra la cuenta con su nombre, su foto y sus resultados   (con sesión)
 --   ranking_dia(juego, dia)          el del día: los 100 primeros y tu fila
 --   ranking_semana(juego)            de lunes a domingo; sin juego, suma los cuatro
 --   resumen_dia(juego, dia)          cuántos jugaron y cómo les fue
@@ -17,8 +17,10 @@
 create table public.jugadores (
   id bigint generated always as identity primary key,
   user_id uuid not null unique references auth.users on delete cascade,
-  apodo text not null check (char_length(apodo) between 2 and 20),
-  apodo_llano text not null unique,  -- sin acentos, mayúsculas ni signos: evita dos apodos iguales a la vista
+  apodo text not null check (char_length(apodo) between 2 and 20),  -- cómo se lo ve: sale de la cuenta (como_se_ve), no se elige. Puede repetirse
+  foto text,
+  acepto boolean not null default false,  -- que se vean su nombre y su foto. En falso, los que entraron cuando se elegía un apodo
+  oculto boolean not null default false,  -- lo marca quien administra: se ve «Hincha», sin foto
   created_at timestamptz not null default now()
 );
 
@@ -44,19 +46,30 @@ create function public.hoy_ar() returns date language sql stable set search_path
   select (now() at time zone 'America/Argentina/Buenos_Aires')::date
 $$;
 
-create function public.llano(p text) returns text language sql immutable set search_path = '' as $$
+create function public.llano(p text) returns text language sql immutable set search_path = '' as $$  -- sin acentos, mayúsculas ni signos
   select regexp_replace(lower(translate(p, 'áéíóúüÁÉÍÓÚÜÑ', 'aeiouuaeiouuñ')), '[^a-z0-9ñ]', '', 'g')
 $$;
 
--- el apodo prolijo, o null si no sirve
-create function public.limpiar_apodo(p text) returns text language plpgsql immutable set search_path = '' as $$
-declare a text;
+-- El nombre y la foto que ven los demás. Salen de lo que mandó Google o X al entrar (auth.identities), no de user_metadata,
+-- que cada uno puede editar. De X, «@usuario»; de Google, «Juan P.». Si tiene las dos, la última con la que entró.
+create function public.como_se_ve(p_user uuid, out apodo text, out foto text) language plpgsql stable security definer set search_path = '' as $$
+declare i record; n text; partes text[];
 begin
-  a := regexp_replace(btrim(coalesce(p, '')), '\s+', ' ', 'g');
-  if char_length(a) not between 2 and 20 or a !~ '^[A-Za-z0-9áéíóúüñÁÉÍÓÚÜÑ ._-]+$' or char_length(public.llano(a)) < 2 then return null; end if;
+  select x.provider, x.identity_data as d into i from auth.identities x
+    where x.user_id = p_user and x.provider in ('google', 'x') order by x.last_sign_in_at desc nulls last limit 1;
+  if i.provider = 'x' then
+    n := coalesce(i.d ->> 'user_name', i.d ->> 'preferred_username');
+    if n ~ '^[A-Za-z0-9_]{1,15}$' then apodo := '@' || n; end if;
+  else
+    n := btrim(regexp_replace(regexp_replace(coalesce(i.d ->> 'full_name', i.d ->> 'name', ''), '[^[:alpha:] ''-]', '', 'g'), '\s+', ' ', 'g'));
+    partes := string_to_array(n, ' ');
+    apodo := left(partes[1], 16) || case when cardinality(partes) > 1 then ' ' || upper(left(partes[cardinality(partes)], 1)) || '.' else '' end;
+  end if;
+  foto := replace(i.d ->> 'avatar_url', '_normal.', '_bigger.');
+  if foto !~ '^https://(lh[0-9]+\.googleusercontent\.com|pbs\.twimg\.com)/[^\s"<>]+$' or char_length(foto) > 500 then foto := null; end if;
   -- los números que imitan letras cuentan como letras
-  if translate(public.llano(a), '013457', 'oieast') ~ '(puto|puta|trolo|pelotud|boludo|forro|conchud|concha|pija|verga|mierda|hdp|hijodeputa|nazi|hitler|sorete|mogolic|retrasad|chupala|cagon)' then return null; end if;
-  return a;
+  if coalesce(char_length(apodo), 0) < 2 or translate(public.llano(apodo), '013457', 'oieast') ~ '(puto|puta|trolo|pelotud|boludo|forro|conchud|concha|pija|verga|mierda|hdp|hijodeputa|nazi|hitler|sorete|mogolic|retrasad|chupala|cagon)'
+    or exists (select 1 from public.jugadores j where j.user_id = p_user and j.oculto) then apodo := 'Hincha'; foto := null; end if;
 end $$;
 
 create function public.entero(p jsonb, k text, desde int, hasta int) returns int language plpgsql immutable set search_path = '' as $$
@@ -127,26 +140,18 @@ begin
   return u;
 end $$;
 
-create function public.mi_cuenta() returns text language sql stable security definer set search_path = '' as $$
-  select j.apodo from (select public.cuenta() as u) c left join public.jugadores j on j.user_id = c.u
+create function public.mi_perfil() returns json language sql stable security definer set search_path = '' as $$
+  select json_build_object('apodo', v.apodo, 'foto', v.foto, 'acepto', coalesce((select j.acepto from public.jugadores j where j.user_id = c.u), false))
+  from (select public.cuenta() as u) c, lateral public.como_se_ve(c.u) v
 $$;
 
-create function public.registrar(p_apodo text) returns text language plpgsql volatile security definer set search_path = '' as $$
-declare u uuid := public.cuenta(); a text; ya text;
+create function public.mostrar_cuenta() returns json language plpgsql volatile security definer set search_path = '' as $$
+declare u uuid := public.cuenta(); v record;
 begin
-  select j.apodo into ya from public.jugadores j where j.user_id = u;
-  if ya is not null then return ya; end if;
-  a := public.limpiar_apodo(p_apodo);
-  if a is null then raise exception 'apodo invalido'; end if;
-  begin
-    insert into public.jugadores (user_id, apodo, apodo_llano) values (u, a, public.llano(a));
-  exception when unique_violation then
-    -- dos pedidos juntos de la misma cuenta, o el apodo es de otro
-    select j.apodo into ya from public.jugadores j where j.user_id = u;
-    if ya is null then raise exception 'apodo usado'; end if;
-    return ya;
-  end;
-  return a;
+  select * into v from public.como_se_ve(u);
+  insert into public.jugadores as j (user_id, apodo, foto, acepto) values (u, v.apodo, v.foto, true)
+    on conflict (user_id) do update set apodo = excluded.apodo, foto = excluded.foto, acepto = true;
+  return json_build_object('apodo', v.apodo, 'foto', v.foto, 'acepto', true);
 end $$;
 
 create function public.enviar(p_juego text, p_dia date, p_detalle jsonb) returns json
@@ -176,10 +181,10 @@ begin
 end $$;
 
 create function public.ranking_dia(p_juego text, p_dia date)
-returns table (puesto bigint, apodo text, puntos smallint, detalle jsonb, yo boolean)
+returns table (puesto bigint, apodo text, foto text, puntos smallint, detalle jsonb, yo boolean)
 language sql stable security definer set search_path = '' as $$
   with r as (
-    select rank() over (order by x.marca desc, x.created_at) as puesto, j.apodo, x.puntos, x.detalle, coalesce(j.user_id = auth.uid(), false) as yo
+    select rank() over (order by x.marca desc, x.created_at) as puesto, j.apodo, j.foto, x.puntos, x.detalle, coalesce(j.user_id = auth.uid(), false) as yo
     from public.resultados x join public.jugadores j on j.id = x.jugador_id
     where x.juego = p_juego and x.dia = p_dia
   )
@@ -187,7 +192,7 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 create function public.ranking_semana(p_juego text default null)
-returns table (puesto bigint, apodo text, puntos bigint, dias bigint, quien bigint, anio bigint, grilla bigint, copa bigint, yo boolean)
+returns table (puesto bigint, apodo text, foto text, puntos bigint, dias bigint, quien bigint, anio bigint, grilla bigint, copa bigint, yo boolean)
 language sql stable security definer set search_path = '' as $$
   with s as (
     select x.jugador_id, sum(x.puntos) as puntos, count(distinct x.dia) as dias,
@@ -197,7 +202,7 @@ language sql stable security definer set search_path = '' as $$
     where x.dia between date_trunc('week', public.hoy_ar())::date and public.hoy_ar() and (p_juego is null or x.juego = p_juego)
     group by x.jugador_id
   ), r as (
-    select rank() over (order by s.puntos desc) as puesto, j.apodo, s.puntos, s.dias, s.quien, s.anio, s.grilla, s.copa, coalesce(j.user_id = auth.uid(), false) as yo
+    select rank() over (order by s.puntos desc) as puesto, j.apodo, j.foto, s.puntos, s.dias, s.quien, s.anio, s.grilla, s.copa, coalesce(j.user_id = auth.uid(), false) as yo
     from s join public.jugadores j on j.id = s.jugador_id
   )
   select * from r where r.puesto <= 100 or r.yo order by r.puesto, r.apodo
@@ -209,8 +214,8 @@ create function public.resumen_dia(p_juego text, p_dia date) returns json langua
 $$;
 
 -- Supabase da permiso a anon y authenticated sobre cada función nueva: se saca todo y se abren sólo las siete.
-revoke all on function public.hoy_ar(), public.llano(text), public.limpiar_apodo(text), public.entero(jsonb, text, int, int), public.calificar(text, jsonb), public.cuenta(),
-  public.mi_cuenta(), public.registrar(text), public.enviar(text, date, jsonb), public.borrar_cuenta(), public.ranking_dia(text, date), public.ranking_semana(text), public.resumen_dia(text, date)
+revoke all on function public.hoy_ar(), public.llano(text), public.como_se_ve(uuid), public.entero(jsonb, text, int, int), public.calificar(text, jsonb), public.cuenta(),
+  public.mi_perfil(), public.mostrar_cuenta(), public.enviar(text, date, jsonb), public.borrar_cuenta(), public.ranking_dia(text, date), public.ranking_semana(text), public.resumen_dia(text, date)
   from public, anon, authenticated;
 grant execute on function public.ranking_dia(text, date), public.ranking_semana(text), public.resumen_dia(text, date) to anon, authenticated;
-grant execute on function public.mi_cuenta(), public.registrar(text), public.enviar(text, date, jsonb), public.borrar_cuenta() to authenticated;
+grant execute on function public.mi_perfil(), public.mostrar_cuenta(), public.enviar(text, date, jsonb), public.borrar_cuenta() to authenticated;

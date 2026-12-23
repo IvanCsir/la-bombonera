@@ -44,7 +44,7 @@ export async function cargarJugadores() {
 }
 
 // Foto del jugador, o la silueta si no hay
-const SILUETA = `<svg viewBox="0 0 100 125" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#8db5f2" d="M50 23c12 0 19 9 19 21S61 68 50 68 31 56 31 44s7-21 19-21zM6 125c1-32 13-47 33-50h22c20 3 32 18 33 50z"/></svg>`;
+export const SILUETA = `<svg viewBox="0 0 100 125" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#8db5f2" d="M50 23c12 0 19 9 19 21S61 68 50 68 31 56 31 44s7-21 19-21zM6 125c1-32 13-47 33-50h22c20 3 32 18 33 50z"/></svg>`;
 export const foto = j => `<span class="cara">${SILUETA}${j.foto ? `<img src="fotos/jugadores/${j.id}.jpg" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>`;
 export const fichaDe = (j, slug) => `https://historiadeboca.com.ar/jugadores/${encodeURIComponent(slug)}/${j.id}/1905/${hoy.slice(0, 4)}/6.html`;
 

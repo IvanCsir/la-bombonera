@@ -65,9 +65,9 @@
 #proximo:empty{display:none}
 #avisoCambio .liso{padding:0}
 #avisoCambio{margin-top:.3rem;color:var(--oro);font-weight:600}
-.mostrador .ingreso,.mostrador .apodo{margin:0}
+.mostrador .ingreso,.mostrador .permiso{margin:0}
 .mostrador .ingreso .chico{margin-top:.5rem;font-size:.95rem}
-.mostrador .apodo button{background:var(--oro);color:var(--marino)}
+.mostrador .permiso .si{background:var(--oro);color:var(--marino)}
 .inicio>.ancho{padding-top:2rem}
 .inicio>.ancho .entrar{margin:0;border:0;font-family:inherit;cursor:pointer}
 .pie-cuenta{margin-top:1.6rem}

@@ -1,9 +1,9 @@
 // El ranking (Supabase, ver supabase/juegos.sql). Mirarlo puede cualquiera; para figurar hay que entrar con Google o con X.
 import { $, cuantos, esc, guardado, hoy, JUEGOS } from './base.js';
-import { conCuenta, llamar, pedirCuenta, pieDeCuenta, volvio } from './cuenta.js';
+import { cara, conCuenta, llamar, pedirCuenta, perfil, pieDeCuenta, volvio } from './cuenta.js';
 
 // ---- Enviar ----
-// Lo que se termina queda en «pendientes» hasta que el servidor lo recibe: puede faltar iniciar sesión, el apodo o la conexión.
+// Lo que se termina queda en «pendientes» hasta que el servidor lo recibe: puede faltar iniciar sesión o la conexión.
 const pendientes = () => guardado.leer('pendientes') ?? [];
 export function anotarPuntaje(juego, detalle) {
   guardado.poner('pendientes', [...pendientes().filter(p => p.juego !== juego || p.dia !== hoy), { juego, dia: hoy, detalle }]);
@@ -21,7 +21,7 @@ async function mandarTodo() {
     guardado.poner('pendientes', pendientes().filter(x => x.juego !== p.juego || x.dia !== p.dia));
   }
 }
-if (conCuenta() && guardado.leer('apodo') && pendientes().length) enviar().catch(() => {});
+if (conCuenta() && perfil() && pendientes().length) enviar().catch(() => {});
 
 // ---- Tu puesto, en el panel del final ----
 export async function puesto(caja, juego) {
@@ -34,9 +34,9 @@ export async function puesto(caja, juego) {
       await enviar();
     }
     const p = guardado.leer(`${juego}.puesto`);
-    mostrar(p?.dia === hoy ? `<p>${esc(guardado.leer('apodo'))}, quedaste <b>${p.puesto}.º de ${p.total}</b> en el ranking de hoy. <button type="button" class="ver">Ver el ranking</button></p>` : '');
+    mostrar(p?.dia === hoy ? `<p>${esc(perfil()?.apodo ?? '')}, quedaste <b>${p.puesto}.º de ${p.total}</b> en el ranking de hoy. <button type="button" class="ver">Ver el ranking</button></p>` : '');
   } catch (e) {
-    if (/sin apodo|sin sesion/.test(e.message)) { guardado.poner('apodo', null); if (falta() && !caja.dataset.otra) { caja.dataset.otra = 1; return seguir(); } }
+    if (/sin apodo|sin sesion/.test(e.message)) { guardado.poner('perfil', null); if (falta() && !caja.dataset.otra) { caja.dataset.otra = 1; return seguir(); } }
     console.warn(e);
     mostrar('<p>No se pudo conectar con el ranking. <button type="button" class="reintentar">Reintentar</button></p>');
     caja.querySelector('.reintentar').onclick = seguir;
@@ -89,10 +89,10 @@ export async function abrirRanking(juego, cual = 'dia') {
     poner('<p>No se pudo cargar el ranking. Revisá la conexión y probá de nuevo.</p>');
   }
 }
-// Al pie de la ventana: entrar, elegir apodo o salir
+// Al pie de la ventana: entrar o salir
 async function cuentaEn(pie, juego, cual) {
   const seguir = async () => {
-    if (conCuenta() && guardado.leer('apodo') && pendientes().length) await enviar().catch(() => {});
+    if (conCuenta() && perfil() && pendientes().length) await enviar().catch(() => {});
     const caja = $('puesto');
     if (caja) puesto(caja, juego);
     if (ventana.open) abrirRanking(juego, cual);
@@ -100,12 +100,14 @@ async function cuentaEn(pie, juego, cual) {
   try { if (await pedirCuenta(pie, { desde: 'ranking', seguir, titulo: 'Para estar en el ranking hay que iniciar sesión' })) pieDeCuenta(pie, seguir); }
   catch (e) { console.warn(e); }
 }
+// Los de X llevan a su perfil
+const nombre = a => a[0] === '@' ? `<a href="https://x.com/${encodeURIComponent(a.slice(1))}" target="_blank" rel="noopener nofollow">${esc(a)}</a>` : esc(a);
 function tabla(filas, detalle, total = filas.length) {
   let antes = 0;
-  return `<table><thead><tr><th>Puesto</th><th>Apodo</th><th>Puntos</th></tr></thead><tbody>${filas.map(f => {
+  return `<table><thead><tr><th aria-label="Puesto">N.º</th><th>Nombre</th><th>Puntos</th></tr></thead><tbody>${filas.map(f => {
     const salto = f.puesto > 100 && antes <= 100 ? '<tr class="salto"><td colspan="3">…</td></tr>' : '';
     antes = f.puesto;
-    return `${salto}<tr class="${f.yo ? 'yo' : ''}"><td>${f.puesto}</td><td><b>${esc(f.apodo)}${f.yo ? ' (vos)' : ''}</b><span>${esc(detalle(f))}</span></td><td>${f.puntos}</td></tr>`;
+    return `${salto}<tr class="${f.yo ? 'yo' : ''}"><td>${f.puesto}</td><td><div class="hincha">${cara(f.foto)}<div><b>${nombre(f.apodo)}${f.yo ? ' (vos)' : ''}</b><span>${esc(detalle(f))}</span></div></div></td><td>${f.puntos}</td></tr>`;
   }).join('')}</tbody></table>${total > filas.length ? `<p>Se muestran los 100 primeros de ${total}.</p>` : ''}`;
 }
 

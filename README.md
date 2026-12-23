@@ -50,8 +50,9 @@ La Bombonera partido por partido (HTML + JS, sin build). Se sirve la carpeta con
 
 Para figurar hay que iniciar sesión con Google o con X; jugar y mirar los rankings puede cualquiera. Está en Supabase: **los dos ingresos se activan en su panel, con los pasos de [supabase/README.md](supabase/README.md)**. La URL y la clave publicable (es pública por diseño) están en `js/cuenta.js`, que maneja la sesión; `js/ranking.js` manda los resultados y dibuja la tabla. `privacidad.html` cuenta qué se guarda: si cambia lo que se guarda, cambia esa página. El pie es el mismo en todas las páginas, corto; las fuentes y los créditos van en `creditos.html`, con un ancla por sección.
 
-- `supabase/juegos.sql` es la base entera, ya aplicada (migraciones `juegos` y `cuentas`): un cambio va en una migración nueva y también en ese archivo.
-- `jugadores` (la cuenta y su apodo, único) y `resultados` (uno por jugador, juego y día; vale el primero). Las tablas están cerradas: sólo se entra por funciones, y las de escribir exigen una cuenta de Google o de X.
+- `supabase/juegos.sql` es la base entera, ya aplicada: un cambio va en una migración nueva y también en ese archivo.
+- `jugadores` (la cuenta, con el nombre y la foto que se ven) y `resultados` (uno por jugador, juego y día; vale el primero). Las tablas están cerradas: sólo se entra por funciones, y las de escribir exigen una cuenta de Google o de X.
+- El nombre no se elige: con X es el @usuario, y con Google el nombre y la inicial del apellido. Los toma el servidor de la cuenta y se actualizan cada vez que alguien entra. Un nombre con insultos se ve como «Hincha», sin foto; para ocultar a alguien a mano, ver [supabase/README.md](supabase/README.md).
 - Cada juego da de 0 a 10 puntos por día, y los calcula el servidor con el resultado que manda la página. Las respuestas están en `datos/`, a la vista: alguien que sepa puede inventar un resultado.
 - Sin sesión o sin conexión se juega igual. El resultado queda pendiente en el navegador y se manda al entrar, si es de hoy o de ayer.
 
