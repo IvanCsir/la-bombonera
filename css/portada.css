@@ -1,0 +1,30 @@
+/* Lo primero que se ve: la Bombonera desde el círculo central, con la luz de la hora (js/cielo.js).
+   Las fotos salen del modelo 3D (scripts/portada/tomas.js). */
+@view-transition{navigation:auto}
+.cancha{position:relative;isolation:isolate;height:100svh;min-height:560px;max-height:1200px;overflow:hidden;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 clamp(1.1rem,4vw,2.5rem);background:var(--marino)}
+.toma{position:absolute;inset:0;z-index:-2;view-transition-name:cancha}
+.toma img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 49%}
+.toma img:not([src]){visibility:hidden}
+#fotoB{opacity:0;transition:opacity 1.1s}
+/* oscurece el cielo detrás del título; de noche no hace falta */
+.cancha::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(5,29,86,.68),rgba(5,29,86,.52) 24%,transparent 42%);transition:opacity 1.1s}
+.cancha[data-luz=noche]::before{opacity:0}
+.secciones{display:flex;flex-wrap:wrap;justify-content:center;gap:0 clamp(.2rem,2vw,1.4rem);padding-top:max(.6rem,env(safe-area-inset-top));font-weight:600}
+.secciones a{display:grid;place-items:center;min-height:44px;padding:0 .6rem;text-decoration:none}
+.secciones a:hover{text-decoration:underline;text-decoration-color:var(--oro);text-decoration-thickness:3px}
+.cancha h1{font-size:clamp(3rem,min(6.9vw,14svh),7.4rem);margin-top:clamp(.6rem,3.2svh,2.4rem);line-height:.88}
+.cancha-pie{margin-top:auto;padding-bottom:clamp(1.2rem,3.5svh,2.4rem)}
+.cancha .bajada{font-weight:500;max-width:32em;text-wrap:balance}
+.cancha-pie .entrar{margin:0}
+.luz-ahora{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 .8rem;margin-top:.7rem;padding:0 .9rem;font-size:.95rem;font-variant-numeric:tabular-nums;min-height:44px;background:var(--marino);border-radius:4px}
+.luz-ahora button{font:600 .95rem 'Instrument Sans',sans-serif;color:var(--oro);background:none;border:0;min-height:44px;padding:0 .3rem;cursor:pointer;text-decoration:underline;text-underline-offset:.2em}
+
+/* parado: la foto alta, un poco más cerca */
+@media (max-aspect-ratio:62/100){
+  .toma img{height:115%;top:-3%;bottom:auto;object-position:50% 0}
+  .cancha h1{font-size:clamp(2rem,11.6vw,4.6rem)}
+  .secciones{gap:0;font-size:clamp(.9rem,4vw,1.1rem)}
+  .cancha .bajada{font-size:1.05rem;margin-top:.8rem}
+}
+@media (max-height:620px){.cancha .bajada{display:none}}
+@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}#fotoB,.cancha::before{transition:none}}

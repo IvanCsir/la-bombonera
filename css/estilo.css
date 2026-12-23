@@ -37,11 +37,7 @@ a{color:inherit;text-underline-offset:.18em}
 .ficha-datos p{font-size:.95rem;margin-top:.3rem}
 .ficha-datos a{color:var(--oro);font-weight:600;font-size:.95rem;display:inline-block;padding:.35rem 0}
 
-/* La entrada al 3D */
-.entrada{position:relative;isolation:isolate;background:var(--marino);min-height:min(78vh,720px);display:flex;align-items:end;padding:clamp(9rem,24vw,20rem) 0 clamp(2rem,4vw,3.5rem)}
-.entrada>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;z-index:-2}
-.entrada::before{content:'';position:absolute;inset:35% 0 0;z-index:-1;background:linear-gradient(transparent,rgba(5,29,86,.92) 75%)}
-.entrada .ancho{width:100%}
+/* El botón principal de cada sección */
 .entrar{display:inline-block;margin-top:1.4rem;background:var(--oro);color:var(--marino);font-weight:700;font-size:1.1rem;text-decoration:none;border-radius:4px;padding:.85rem 1.4rem}
 .entrar:hover{background:#ffd65c}
 

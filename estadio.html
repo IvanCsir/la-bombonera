@@ -12,17 +12,28 @@
 <link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@75..150,500..900&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/estilo.css">
 <link rel="stylesheet" href="css/estadio.css">
+<script>addEventListener('pagereveal', e => { const t = e.viewTransition; t?.ready.catch(() => {}); window.pase = t?.finished.catch(() => {}); });</script>
 <script type="importmap">{ "imports": { "three": "./vendor/three/build/three.module.min.js", "three/addons/": "./vendor/three/examples/jsm/" } }</script>
 </head>
 <body class="tres">
 <main>
   <h1 class="oculto">La Bombonera en 3D</h1>
+  <div class="llegada" id="llegada" aria-hidden="true" hidden></div>
+  <script>
+    { // desde la portada, su misma foto espera detrás mientras se arma el 3D
+      const luz = new URLSearchParams(location.search).get('luz');
+      if (/^[a-z]+$/.test(luz ?? '') && location.hash === '#campo') {
+        const e = document.getElementById('llegada'); e.hidden = false; document.body.classList.add('llegando');
+        e.style.backgroundImage = `url(fotos/portada/${luz}-${matchMedia('(max-aspect-ratio:62/100)').matches ? 'alta' : 'ancha'}.webp)`;
+      }
+    }
+  </script>
   <canvas id="c" tabindex="0" role="application" aria-label="La Bombonera en 3D. Desde el aire, las flechas giran la vista. En un lugar, W A S D o las flechas caminan, Re Pág y Av Pág suben y bajan la mirada, V vuela, E sube, Q baja y F cruza. Los botones de abajo llevan a cada tribuna."></canvas>
 
   <div class="fundido" id="fundido" aria-hidden="true"></div>
 
   <header class="barra-alta">
-    <a class="volver" href="index.html"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3"/></svg><span class="largo">Partido por partido</span><span class="corto">Volver</span></a>
+    <a class="volver" href="index.html"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3"/></svg>Volver</a>
     <div class="ajustes">
       <div class="horas" id="horas" role="group" aria-label="Hora">
         <button type="button" data-hora="dia">Día</button><button type="button" data-hora="tarde">Tarde</button><button type="button" data-hora="noche">Noche</button>
@@ -96,6 +107,7 @@
   try {
     // las texturas llevan texto: primero la tipografía
     await Promise.race([Promise.all([document.fonts.load("900 40px Anybody"), document.fonts.load("600 40px 'Instrument Sans'")]).catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
+    await window.pase; // armar el 3D traba la página: primero termina el pase desde la portada
     await import('./js/bombonera/main.js');
   } catch (e) {
     console.error(e);

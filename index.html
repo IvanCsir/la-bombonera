@@ -10,16 +10,31 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@75..150,500..900&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
-<link rel="preload" href="datos/partidos.json" as="fetch" crossorigin>
 <link rel="stylesheet" href="css/estilo.css">
+<link rel="stylesheet" href="css/portada.css">
+<link rel="modulepreload" href="js/cielo.js">
+<link rel="modulepreload" href="js/hora.js">
 </head>
 <body>
 <a class="saltar" href="#balance">Saltar el mapa de partidos</a>
 <main>
 
-<section class="mapa" aria-labelledby="titulo">
+<section class="cancha" aria-labelledby="titulo">
+  <div class="toma" aria-hidden="true"><img id="fotoA" alt="" decoding="sync" fetchpriority="high"><img id="fotoB" alt="" decoding="sync"></div>
+  <nav class="secciones" aria-label="Secciones">
+    <a href="#partidos">Partidos</a><a href="#juegos">Juegos</a><a href="album.html">Álbum</a><a href="camisetas.html">Camisetas</a>
+  </nav>
+  <h1 id="titulo">La Bombonera</h1>
+  <p class="bajada">Todos los partidos de Boca en su estadio, un juego nuevo cada día y la cancha entera para recorrer en 3D.</p>
+  <div class="cancha-pie">
+    <a class="entrar" id="entrar" href="estadio.html?luz=dia#campo">Entrar a la cancha</a>
+    <p class="luz-ahora"><span id="reloj"></span><button type="button" id="cambiar">Ver de noche</button></p>
+  </div>
+</section>
+
+<section class="mapa" id="partidos" aria-labelledby="tMapa">
   <div class="mapa-texto">
-    <h1 id="titulo">La Bombonera</h1>
+    <h2 id="tMapa">Partido por partido</h2>
     <p class="bajada">Cada butaca es un partido oficial de Boca en su estadio. La primera fila es de 1940; la última, de esta temporada.</p>
     <ul class="clave" id="clave" aria-live="polite">
       <li><i class="b g"></i><span id="nG">Ganados</span></li>
@@ -39,15 +54,6 @@
     <button type="button" id="antes" aria-label="Partido anterior"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
     <div class="ficha-datos" id="fichaDatos"><p>Cargando los partidos…</p></div>
     <button type="button" id="despues" aria-label="Partido siguiente"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
-  </div>
-</section>
-
-<section class="entrada" aria-labelledby="tEntrada">
-  <img src="fotos/bombonera-3d.webp" width="1536" height="720" loading="lazy" alt="">
-  <div class="ancho">
-    <h2 id="tEntrada">Entrá a la Bombonera</h2>
-    <p class="bajada">El estadio y el barrio en 3D. Elegí un lugar en cualquiera de las tres bandejas, bajá al campo o llenala de gente.</p>
-    <a class="entrar" href="estadio.html">Recorrerla en 3D</a>
   </div>
 </section>
 
@@ -147,6 +153,7 @@
     <p>Sitio independiente, hecho por hinchas, sin vínculo con el Club Atlético Boca Juniors. <a href="privacidad.html">Privacidad y condiciones</a>.</p>
   </div>
 </footer>
+<script type="module" src="js/cielo.js"></script>
 <script type="module" src="js/portada.js"></script>
 <script type="module" src="js/hoy.js"></script>
 </body>

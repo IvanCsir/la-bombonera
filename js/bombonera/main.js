@@ -51,14 +51,19 @@ function reflejar(h) {
 }
 // El norte del mapa, en los ejes del estadio: hacia ahí está el sol del mediodía
 const NORTE = V(-.894, 0, -.447), OESTE = V(-.447, 0, .894);
-const HORAS = {
+const HORAS = { // las ocho de la portada (js/hora.js); los botones usan dia, tarde y noche
+  alba: { rumbo: -1.8, alto: -.05, arriba: '#2c4a8c', abajo: '#c9a3ac', sol: '#ffc9b0', fuerza: .2, aire: 1.5, halo: '#ff9a7a', noche: .6, dia: .3, ventana: .4, viveza: .6, nubes: .7 },
+  amanecer: { rumbo: -1.7, alto: .2, arriba: '#4a7fcb', abajo: '#f7cfae', sol: '#ffc088', fuerza: 4.2, aire: 1.6, halo: '#ffb27a', noche: .2, dia: .6, ventana: 1.2, viveza: .85 },
+  manana: { rumbo: -1.15, alto: .55, arriba: '#3273cc', abajo: '#d3e4f2', sol: '#ffe9c8', fuerza: 4.8, aire: 1.6, halo: '#ffe9c4', noche: 0, dia: .9, ventana: 1.7, viveza: 1 },
   dia: { rumbo: .62, alto: .82, arriba: '#2a6cc6', abajo: '#c4dcf0', sol: '#fff0da', fuerza: 5, aire: 1.6, halo: '#fff1d0', noche: 0, dia: 1, ventana: 1.9, bruma: [800, 10500], viveza: 1 },
   tarde: { rumbo: 1.2, alto: .5, arriba: '#4a7cc4', abajo: '#f6d3ae', sol: '#ffd09a', fuerza: 4.8, aire: 1.7, halo: '#ff9d55', noche: .25, dia: .75, ventana: 1.5, viveza: .85 },
+  atardecer: { rumbo: 1.8, alto: .16, arriba: '#4a68a8', abajo: '#ff9a48', sol: '#ff9a55', fuerza: 4.2, aire: 1.7, halo: '#ffa040', noche: .45, dia: .5, ventana: 1, viveza: .9 },
+  anochecer: { rumbo: 1.9, alto: -.05, arriba: '#142458', abajo: '#c9705a', sol: '#ff9a70', fuerza: .15, aire: .95, halo: '#ff6a35', noche: 1, dia: .12, ventana: .15, viveza: .6, nubes: .7 },
   noche: { rumbo: 2.2, alto: .7, arriba: '#050a1c', abajo: '#1b2747', sol: '#8fa6e0', fuerza: .5, aire: .8, halo: '#000000', noche: 1, dia: .03, ventana: .03, viveza: .45 },
 };
 function hora(cual) {
   const h = HORAS[cual], d = NORTE.clone().multiplyScalar(Math.cos(h.rumbo)).addScaledVector(OESTE, Math.sin(h.rumbo)).multiplyScalar(Math.cos(h.alto)); d.y = Math.sin(h.alto);
-  cielo.arriba.value.set(h.arriba); cielo.abajo.value.set(h.abajo); cielo.sol.value.copy(d); cielo.halo.value.set(h.halo); cielo.nubes.value = h.noche === 1 ? .12 : .85;
+  cielo.arriba.value.set(h.arriba); cielo.abajo.value.set(h.abajo); cielo.sol.value.copy(d); cielo.halo.value.set(h.halo); cielo.nubes.value = h.nubes ?? (h.noche === 1 ? .12 : .85);
   viveza = h.viveza; foto.afuera(libre * viveza);
   escena.fog.color.set(h.abajo); [escena.fog.near, escena.fog.far] = h.bruma ?? [500, 8000]; sol.position.copy(d).multiplyScalar(360); sol.color.set(h.sol); sol.intensity = h.fuerza;
   aire.intensity = h.aire; aire.color.set(h.arriba).lerp(new THREE.Color(h.abajo), .45).lerp(new THREE.Color('#fff'), .7); reflejar(h);
@@ -254,9 +259,22 @@ await Promise.all([
     pantalla({ gf: f[i.gf], gc: f[i.gc], rival: f[i.rival] }, `${+dia}/${+m}/${a}`);
   }).catch(e => console.error('Sin el último partido:', e)),
 ]);
-hora('dia');
+const luz = new URLSearchParams(location.search).get('luz') ?? '', entra = Object.hasOwn(HORAS, luz); // desde la portada se llega con su luz y ya parado en el campo
+hora(entra ? luz : 'dia');
 renderer.setAnimationLoop(cuadro);
 $('cargando').hidden = true; document.body.classList.add('lista'); andar.listo();
 const irAlHash = () => IR[location.hash.slice(1)]?.();
 if (location.hash !== '#arriba') irAlHash();
+if (entra && vuelo) vuelo.dura = 1;
 addEventListener('hashchange', irAlHash);
+
+// Una foto desde el campo, para la portada (scripts/portada/tomas.js). El cuadro se mide en distancias focales desde
+// el centro de la vista, sobre el mismo plano que la imagen del 3D: así la foto calza justo con él.
+export function tomar(cual, { lado, arriba, abajo }, ancho, sobra = 1.5) {
+  const s = ancho * sobra / (lado * 2), w = Math.round(lado * 2 * s), h = Math.round((arriba + abajo) * s), f = Math.tan(31 * Math.PI / 180);
+  renderer.setAnimationLoop(null); hora(cual); foto.afuera(viveza);
+  renderer.setPixelRatio(1); renderer.setSize(w, h, false); camara.fov = 62; camara.aspect = lado / f;
+  camara.setViewOffset(w, f * 2 * s, 0, (f - arriba) * s, w, h); foto.dibujar(escena, camara);
+  const c = Object.assign(document.createElement('canvas'), { width: Math.round(w / sobra), height: Math.round(h / sobra) }), x = c.getContext('2d');
+  x.imageSmoothingQuality = 'high'; x.drawImage(lienzo, 0, 0, c.width, c.height); return c;
+}

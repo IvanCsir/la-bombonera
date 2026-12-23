@@ -5,6 +5,14 @@
 .tres.lista canvas{opacity:1}
 .tres canvas:active{cursor:grabbing}
 .tres canvas:focus-visible{outline-offset:-3px}
+/* La foto de la portada, calzada con lo que va a mostrar la cámara en el campo: --f es la distancia focal
+   (lente de 62°, o de 78° en pantallas altas) y las medidas son los cuadros de scripts/portada/tomas.js. */
+@view-transition{navigation:auto}
+.llegada{--f:calc(100vh/1.2017);position:absolute;inset:0;background:no-repeat 50% calc(50vh - .859*var(--f))/calc(2.528*var(--f)) auto;view-transition-name:cancha}
+@media (max-aspect-ratio:8/10){.llegada{--f:calc(100vh/1.6196)}}
+@media (max-aspect-ratio:62/100){.llegada{background-position:50% calc(50vh - .97*var(--f));background-size:var(--f) auto}}
+.llegando .cargando{inset:auto auto 50% 50%;transform:translate(-50%,50%);width:max-content;max-width:calc(100% - 2rem);padding:.9rem 1.4rem;background:var(--marino);border-radius:6px}
+@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}
 .oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .tres button,.volver{font:600 1rem/1 'Instrument Sans',sans-serif;color:#fff;background:var(--marino);border:0;border-radius:4px;min-height:44px;padding:0 1rem;cursor:pointer;white-space:nowrap}
 .tres button:hover,.volver:hover{background:#0a2c7c}
@@ -13,7 +21,6 @@
 .barra-alta{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;align-items:start;gap:.6rem;padding:max(1rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) 0 max(1rem,env(safe-area-inset-left));pointer-events:none}
 .barra-alta>*{pointer-events:auto}
 .volver{display:flex;align-items:center;gap:.4rem;text-decoration:none;padding-left:.6rem}
-.corto{display:none}
 .ajustes{display:flex;gap:.6rem;flex-wrap:wrap;justify-content:flex-end}
 .horas{display:flex;background:var(--marino);border-radius:4px}
 .pie{position:absolute;inset:auto 0 0;padding:0 max(1rem,env(safe-area-inset-right)) max(1rem,env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.7rem;align-items:end;pointer-events:none}
@@ -51,8 +58,6 @@
 @media (max-width:760px){
   .tres button,.volver{padding:0 .75rem;font-size:.95rem}
   .volver{padding-left:.4rem}
-  .largo{display:none}
-  .corto{display:inline}
   .barra-alta{padding-left:.7rem;padding-right:.7rem;padding-top:max(.7rem,env(safe-area-inset-top))}
   .ajustes{flex-direction:column;align-items:flex-end}
   .pie{padding-left:.7rem;padding-right:.7rem;grid-template-columns:minmax(0,1fr)}

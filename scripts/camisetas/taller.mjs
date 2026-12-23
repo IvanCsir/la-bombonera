@@ -1,4 +1,5 @@
-// Taller de fotos: sirve el sitio y guarda las imágenes que arma taller.html en fotos/camisetas/.
+// Taller de fotos: sirve el sitio y guarda las imágenes que arma taller.html en fotos/camisetas/
+// y las de la portada, que saca scripts/portada/tomas.js, en fotos/portada/.
 //   node scripts/camisetas/taller.mjs      y abrir http://localhost:8147/scripts/camisetas/taller.html
 //   …/taller.html?solo=titular-1981,titular-2000   rehace sólo ésas
 import http from 'node:http';
@@ -7,21 +8,21 @@ import { mkdir, stat, writeFile } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const RAIZ = fileURLToPath(new URL('../../', import.meta.url)), FOTOS = join(RAIZ, 'fotos', 'camisetas'), PUERTO = +process.env.PORT || 8147, ORIGEN = `http://localhost:${PUERTO}`;
+const RAIZ = fileURLToPath(new URL('../../', import.meta.url)), FOTOS = join(RAIZ, 'fotos'), PUERTO = +process.env.PORT || 8147, ORIGEN = `http://localhost:${PUERTO}`;
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.gz': 'application/gzip' };
-await mkdir(FOTOS, { recursive: true });
+for (const c of ['camisetas', 'portada']) await mkdir(join(FOTOS, c), { recursive: true });
 
 http.createServer(async (pedido, res) => {
   const url = new URL(pedido.url, ORIGEN);
   try {
     if (pedido.method === 'POST') {
-      const nombre = url.pathname.match(/^\/guardar\/([a-z0-9-]+)$/)?.[1];
+      const [, carpeta = 'camisetas', nombre] = url.pathname.match(/^\/guardar\/(?:(portada)\/)?([a-z0-9-]+)$/) ?? [];
       if (!nombre || pedido.headers.origin !== ORIGEN) return res.writeHead(403).end();
       const partes = []; let n = 0;
       for await (const p of pedido) { n += p.length; if (n > 5e6) return res.writeHead(413).end(); partes.push(p); }
       const b = Buffer.concat(partes);
       if (b.toString('latin1', 8, 12) !== 'WEBP') return res.writeHead(415).end();
-      await writeFile(join(FOTOS, nombre + '.webp'), b);
+      await writeFile(join(FOTOS, carpeta, nombre + '.webp'), b);
       return res.writeHead(204).end();
     }
     const archivo = normalize(join(RAIZ, decodeURIComponent(url.pathname)));
