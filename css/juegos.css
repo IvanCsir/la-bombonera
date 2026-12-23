@@ -106,5 +106,6 @@ dialog::backdrop{background:rgba(5,29,86,.75)}
   #reloj.anda{top:calc(3.6rem + env(safe-area-inset-top))}
   .partida{padding-top:.7rem}
   .reglas summary{padding:.7rem 0}
+  .ranking nav button{padding:0 .75rem}
   .ranking header{position:sticky;top:0;z-index:2;background:var(--hielo);margin-top:-1.2rem;padding:.6rem 0}
 }
