@@ -1,5 +1,6 @@
 /* La Bombonera en 3D: el estadio ocupa toda la pantalla y los controles van arriba y abajo. */
-.tres{overflow:hidden;background:var(--marino)}
+html:has(.tres){overscroll-behavior:none}   /* arrastrar hacia abajo no recarga la página */
+.tres{overflow:hidden;overscroll-behavior:none;background:var(--marino)}
 .tres main{position:fixed;inset:0}
 .tres canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;opacity:0;transition:opacity .6s}
 .tres.lista canvas{opacity:1}
@@ -18,6 +19,7 @@
 .tres button:hover,.volver:hover{background:#0a2c7c}
 .tres button[aria-pressed=true]{background:var(--oro);color:var(--marino)}
 .tres [hidden]{display:none!important}
+.barra-alta,.cartelito{touch-action:none}
 .barra-alta{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;align-items:start;gap:.6rem;padding:max(1rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) 0 max(1rem,env(safe-area-inset-left));pointer-events:none}
 .barra-alta>*{pointer-events:auto}
 .volver{display:flex;align-items:center;gap:.4rem;text-decoration:none;padding-left:.6rem}

@@ -87,7 +87,22 @@ export function barrer(tramos, us = U.map(u => 1 - u), vale = () => true) {
 
 let semilla = 1940;
 export const azar = () => (semilla = semilla * 16807 % 2147483647) / 2147483647;
-export const lienzo = (w, h, pintar) => { const c = document.createElement('canvas'); c.width = w; c.height = h; pintar(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+// En el celular la memoria es poca: si se acaba, el navegador recarga la página sola. Por eso las texturas grandes se
+// achican apenas pintadas. Y si la página se cortó sin despedirse, se vuelve en modo liviano por el resto de la visita.
+export const chico = matchMedia('(max-width:760px), (pointer:coarse)').matches;
+export const liviano = chico && (() => {
+  try {
+    const s = sessionStorage, VIVA = 'bombonera.viva', LIVIANO = 'bombonera.liviano'; if (s.getItem(VIVA)) s.setItem(LIVIANO, '1');
+    s.setItem(VIVA, '1'); addEventListener('pagehide', () => s.removeItem(VIVA)); addEventListener('pageshow', e => { if (e.persisted) s.setItem(VIVA, '1'); });
+    return !!s.getItem(LIVIANO);
+  } catch { return false; }
+})();
+function achicar(c) {
+  const f = !chico || c.width * c.height < 2e5 ? 1 : liviano ? .35 : .5; if (f === 1) return c;
+  const d = document.createElement('canvas'); d.width = Math.round(c.width * f); d.height = Math.round(c.height * f); const x = d.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, d.width, d.height);
+  c.width = c.height = 0; return d; // sin medidas, el lienzo grande suelta la memoria en el momento
+}
+export const lienzo = (w, h, pintar) => { let c = document.createElement('canvas'); c.width = w; c.height = h; pintar(c.getContext('2d'), w, h); c = achicar(c); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 // Malla instanciada a partir de una lista de { x, y, z, giro, sx, sy, sz, incl, color }
 const aux = new THREE.Object3D(), tinta = new THREE.Color(); aux.rotation.order = 'YXZ';
 export function copias(geo, mat, lista) {

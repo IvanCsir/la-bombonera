@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { alQuedar } from '../atras.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { BANDEJAS, FILAS_BAJAS, enHoyo, enU, palcoBajo, recorrido, sector } from './planta.js';
+import { BANDEJAS, FILAS_BAJAS, chico, enHoyo, enU, liviano, palcoBajo, recorrido, sector } from './planta.js';
 import { LUGARES, mVentana, salas } from './adentro.js';
 import { banco, luzBajos } from './vestuarios.js';
 import { visitar } from './museo.js';
@@ -20,12 +20,12 @@ import { revelado } from './foto.js';
 import { ruido } from './materia.js';
 
 const $ = id => document.getElementById(id), V = (x, y, z) => new THREE.Vector3(x, y, z);
-const calma = matchMedia('(prefers-reduced-motion: reduce)'), chico = matchMedia('(max-width:760px), (pointer:coarse)').matches;
+const calma = matchMedia('(prefers-reduced-motion: reduce)');
 const lienzo = $('c');
-const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, chico ? 1.75 : 2));
+const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: !chico, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, liviano ? 1 : chico ? 1.5 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
-renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.36; const foto = revelado(renderer, chico);
+renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.36; const foto = revelado(renderer, chico); if (liviano) foto.contacto(false);
 const escena = new THREE.Scene(); escena.fog = new THREE.Fog('#cfe0ee', 700, 9500);
 const camara = new THREE.PerspectiveCamera(42, 1, .25, 16000); camara.rotation.order = 'YXZ';
 escena.add(estadio, campo, palcos, barrio, banco, ...salas.map(s => s.grupo));
@@ -39,7 +39,7 @@ const domo = new THREE.Mesh(new THREE.SphereGeometry(3000, 32, 24), new THREE.Sh
 }));
 domo.renderOrder = -30; escena.add(domo);
 const aire = new THREE.HemisphereLight('#cfe2ff', '#6f6a5c', 1), sol = new THREE.DirectionalLight('#fff', 3);
-sol.castShadow = true; sol.shadow.mapSize.set(chico ? 2048 : 4096, chico ? 2048 : 4096); sol.shadow.bias = -.0004; sol.shadow.normalBias = .12;
+sol.castShadow = true; sol.shadow.mapSize.setScalar(liviano ? 1024 : chico ? 2048 : 4096); sol.shadow.bias = -.0004; sol.shadow.normalBias = .12;
 Object.assign(sol.shadow.camera, { left: -150, right: 150, top: 135, bottom: -135, near: 50, far: 720 });
 escena.add(aire, sol, sol.target);
 const focos = [[-85, 60], [85, 60], [-40, -36], [40, -36], [0, 74]].map(([x, z]) => { const f = new THREE.SpotLight('#eef3ff', 0, 0, 1.05, .7, 0); f.position.set(x, 44, z); f.target.position.set(-x * .25, 0, -z * .3); escena.add(f, f.target); return f; });
@@ -62,7 +62,9 @@ const HORAS = { // las ocho de la portada (js/hora.js); los botones usan dia, ta
   anochecer: { rumbo: 1.9, alto: -.05, arriba: '#142458', abajo: '#c9705a', sol: '#ff9a70', fuerza: .15, aire: .95, halo: '#ff6a35', noche: 1, dia: .12, ventana: .15, viveza: .6, nubes: .7 },
   noche: { rumbo: 2.2, alto: .7, arriba: '#050a1c', abajo: '#1b2747', sol: '#8fa6e0', fuerza: .5, aire: .8, halo: '#000000', noche: 1, dia: .03, ventana: .03, viveza: .45 },
 };
+let horaPuesta = 'dia';
 function hora(cual) {
+  horaPuesta = cual;
   const h = HORAS[cual], d = NORTE.clone().multiplyScalar(Math.cos(h.rumbo)).addScaledVector(OESTE, Math.sin(h.rumbo)).multiplyScalar(Math.cos(h.alto)); d.y = Math.sin(h.alto);
   cielo.arriba.value.set(h.arriba); cielo.abajo.value.set(h.abajo); cielo.sol.value.copy(d); cielo.halo.value.set(h.halo); cielo.nubes.value = h.nubes ?? (h.noche === 1 ? .12 : .85);
   viveza = h.viveza; foto.afuera(libre * viveza);
@@ -235,7 +237,7 @@ function cuidar(ahora) {
   const d = ahora - previo; previo = ahora; if (d > 250 || !document.hasFocus()) return; // recién arrancado, o ventana de fondo: ahí es el navegador el que frena
   medidos++; if (d > 28) lentos++;
   if (medidos < 45) return;
-  const r = renderer.getPixelRatio(); if (lentos > 25) { if (r > .75) renderer.setPixelRatio(Math.max(.75, r * .8)); else foto.contacto(false); }
+  const r = renderer.getPixelRatio(); if (lentos > 25) { if (r > .75) /* de un salto en el celular: cada cambio rehace los buffers */ renderer.setPixelRatio(chico ? (r > 1 ? 1 : .75) : Math.max(.75, r * .8)); else foto.contacto(false); }
   medidos = lentos = 0;
 }
 let anterior = 0;
@@ -255,6 +257,8 @@ function cuadro(ahora) {
   const meta = sala ? 0 : 1; if (libre !== meta) { libre = Math.abs(meta - libre) < .06 || vuelo?.corte ? meta : libre + (meta - libre) * .12; foto.afuera(libre * viveza); sucio = true; } // al salir, la vista se acostumbra al sol
   if (sucio) { sucio = false; cuidar(ahora); if (gente?.visible) detalle(camara); const cerca = camara.position.y > 50 ? 3 : sala ? .1 : .2; if (camara.near !== cerca) { camara.near = cerca; camara.updateProjectionMatrix(); } foto.dibujar(escena, camara); if (sala) { const otra = () => { sucio = true; }; esculpir(camara.position, otra); visitar(camara.position, otra); } }
 }
+// Si el celular le quita la placa a la página, al devolverla se rehace lo que no se repone solo: el reflejo y las sombras
+lienzo.addEventListener('webglcontextrestored', () => { hora(horaPuesta); renderer.setAnimationLoop(cuadro); });
 orbita.target.copy(blanco); camara.position.copy(AIRE()); orbita.update();
 marcar('arriba');
 
