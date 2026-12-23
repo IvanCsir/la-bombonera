@@ -63,6 +63,7 @@
 .mostrador #estado{font-weight:600;text-wrap:pretty}
 #proximo{font-size:.98rem;font-variant-numeric:tabular-nums}
 #proximo:empty{display:none}
+#avisoCambio .liso{padding:0}
 #avisoCambio{margin-top:.3rem;color:var(--oro);font-weight:600}
 .mostrador .ingreso,.mostrador .apodo{margin:0}
 .mostrador .ingreso .chico{margin-top:.5rem;font-size:.95rem}
@@ -75,7 +76,7 @@
 /* ---------- El libro abierto: entra entero en la pantalla ---------- */
 .lector{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;gap:.7rem;padding:max(.8rem,env(safe-area-inset-top)) max(.8rem,env(safe-area-inset-right)) max(.8rem,env(safe-area-inset-bottom)) max(.8rem,env(safe-area-inset-left));background:linear-gradient(var(--marino) 30%,var(--azul) 30% 70%,var(--marino) 70%);overflow:hidden}
 .atril{flex:1;min-height:0;width:100%;container-type:size;display:grid;place-items:center}
-.libro{position:relative;width:min(100cqw,175cqh);aspect-ratio:1.75;container-type:size;display:grid;grid-template-columns:1fr 1fr;color:var(--marino);perspective:2600px;outline:0;box-shadow:0 0 0 3px #fff,0 0 0 5px #9db4dc,0 0 0 7px #fff,0 18px 44px 6px rgba(2,14,44,.65);border-radius:3px;view-transition-name:album}
+.libro{position:relative;width:min(100cqw,175cqh);aspect-ratio:1.75;container-type:size;display:grid;grid-template-columns:1fr 1fr;color:var(--marino);outline:0;box-shadow:0 0 0 3px #fff,0 0 0 5px #9db4dc,0 0 0 7px #fff,0 18px 44px 6px rgba(2,14,44,.65);border-radius:3px;view-transition-name:album}
 /* --campo: el papel; --cifra: el número grande, con la foto de la época adentro (autores al pie de album.html) */
 .hoja{--campo:var(--hielo);--cifra:11,58,155;--tinte:.62;position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;padding:4.4cqh 2.3cqw;background:var(--campo);font-size:clamp(10.5px,2.15cqh,21px);line-height:1.4}
 .der{--campo:var(--azul);--cifra:141,181,242;--tinte:.68}
@@ -103,7 +104,7 @@
 [data-epoca="11"]{--foto:url(../fotos/hojas/noche-2010.jpg)}
 
 /* La hoja que gira */
-.giro{position:absolute;inset:0;z-index:3;transform-style:preserve-3d;perspective:2600px;display:grid;grid-template-columns:1fr 1fr}
+.giro{position:absolute;inset:0;z-index:3;perspective:5200px;display:grid;grid-template-columns:1fr 1fr}
 .giro>.der{grid-column:2}
 .vuelta{position:absolute;inset:0 0 0 50%;transform-origin:0 50%;transform-style:preserve-3d}
 .vuelta .hoja{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
@@ -123,7 +124,7 @@
 .numeros{display:flex;flex-wrap:wrap;gap:.3em 1.6em;margin:.9em 0 0}
 .numeros dt{font-size:.92em;font-weight:600}
 .numeros dd{margin:0;font:800 1.4em/1.1 Anybody,sans-serif;font-stretch:100%;font-variant-numeric:tabular-nums}
-.especial.de-anio h2{font-size:3em;line-height:.95;font-stretch:120%;letter-spacing:-.03em}
+.especial.de-anio h2{font-size:min(3em,4.2cqw);line-height:.95;font-stretch:120%;letter-spacing:-.03em}
 .especial .lugares{margin-top:1.2em}
 .hoja:not(.de-anio) .lugares{margin:0}
 
@@ -143,7 +144,7 @@
 .hueco:hover{background:#fff}
 .hueco b{font:900 2.5em/1 Anybody,sans-serif;font-stretch:115%;color:#7d9fdb;font-variant-numeric:tabular-nums}
 .hueco.oro b{color:#c48a00}
-.hueco span{font-size:.92em;line-height:1.2;overflow-wrap:anywhere;font-weight:500}
+.hueco span{max-width:100%;font-size:.92em;line-height:1.2;overflow-wrap:break-word;hyphens:auto;font-weight:500}
 .hueco small{font-size:.9em;line-height:1.2}
 .figu{position:relative;background:#fff;padding:4px 4px 0;text-align:center;box-shadow:0 3px 8px rgba(5,29,86,.4)}
 button.figu{cursor:pointer;color:inherit;transform:rotate(var(--gira,0deg));transition:transform .16s,box-shadow .16s}
@@ -157,6 +158,10 @@ button.figu:hover{transform:scale(1.04);box-shadow:0 9px 20px rgba(5,29,86,.5);z
 .de-anio .pie{background:var(--marino)}
 .figu .pie b{font:800 .95em/1.1 Anybody,sans-serif;font-stretch:80%;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-wrap:balance}
 .figu .pie small{display:block;font-size:.82em;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.especial .hueco{padding:.15em}
+.especial .hueco span{font-size:.82em}
+.lugares .de-trofeo .pie b{font-size:.84em;font-stretch:75%;hyphens:auto}
+.lugares .de-trofeo .pie small{white-space:normal;line-height:1.15}
 .dorada{background:var(--oro)}
 .dorada .pie{background:var(--oro);color:var(--marino);border-top-color:var(--marino)}
 .dorada .cara::after{content:'';position:absolute;inset:0;background:linear-gradient(112deg,transparent 35%,rgba(255,240,180,.65) 48%,rgba(255,255,255,.2) 54%,transparent 64%) 130% 0/250% 100% no-repeat;animation:brillo 5s ease-in-out infinite}
@@ -301,6 +306,12 @@ button.figu:hover{transform:scale(1.04);box-shadow:0 9px 20px rgba(5,29,86,.5);z
 
 /* Celular acostado: la barra se reparte a los costados del libro */
 @media (max-height:520px) and (min-aspect-ratio:1/1){
+  .puesto{min-height:100svh}
+  .puesto .arriba{padding-top:.3rem}
+  .objetos{padding:.2rem 1rem 1.2rem}
+  .rotulo{padding:.4rem .6rem .45rem;font-size:.85rem}
+  .mostrador{padding-block:.6rem}
+  .mostrador p{font-size:.92rem;line-height:1.4}
   .lector{padding-inline:max(.6rem,env(safe-area-inset-left))}
   .atril{padding:0;width:calc(100% - 9.6rem)}
   .pasar{position:absolute;inset:.6rem max(.6rem,env(safe-area-inset-left));width:auto;pointer-events:none}
@@ -309,6 +320,7 @@ button.figu:hover{transform:scale(1.04);box-shadow:0 9px 20px rgba(5,29,86,.5);z
   #antes{left:0;top:calc(50% - 28px)}
   #despues{right:0;top:calc(50% - 28px)}
   #donde{left:0;bottom:0;width:4.4rem;padding:0 .4rem;grid-template-columns:1fr;gap:.3rem}
+  #donde b{font-size:.95rem;font-stretch:75%}
   #donde>span{display:none}
   .seguir{bottom:auto;top:.6rem;width:4.4rem;padding:.3rem;font-size:.85rem;line-height:1.15}
   .de-anio :is(.texto,.numeros){display:none}
@@ -330,7 +342,9 @@ button.figu:hover{transform:scale(1.04);box-shadow:0 9px 20px rgba(5,29,86,.5);z
   .grande{flex:0 1 auto;height:calc(92cqw/1.45 + 3em)}
   .numeros{margin-top:auto;padding-top:.8em}
   #volver{position:static}
-  #donde{flex:1;min-width:0;width:auto;max-width:24rem;padding:0 .8rem;font-size:.88rem}
+  #donde{flex:1;min-width:0;width:auto;max-width:24rem;padding:0 .8rem;font-size:.85rem;grid-template-columns:1fr;justify-content:stretch;gap:.15rem;white-space:nowrap}
+  #donde b{font-size:1.15rem}
+  .especial.de-anio h2{font-size:min(3em,8.2cqw)}
   #donde span span{display:none}
   .seguir{position:static;height:48px;order:1;width:100%;max-width:34rem}
   .pasar{order:2;max-width:34rem}
