@@ -75,7 +75,8 @@ function hora(cual) {
 }
 
 // ---------- La cámara ----------
-let modo = 'aire', vuelo = null, sucio = true, aca = null;
+let listo = false; // ya se atendió la dirección con la que se llegó
+let modo = 'aire', vuelo = null, sucio = true, aca = null, bajado = false; // bajado: bajar a un lugar sumó un paso al historial
 const mira = { yaw: 0, pitch: 0, fov: 62 };
 const orbita = new OrbitControls(camara, lienzo);
 Object.assign(orbita, { enableDamping: !calma.matches, dampingFactor: .08, minDistance: 40, maxDistance: 820, maxPolarAngle: 1.46, enablePan: true, screenSpacePanning: false });
@@ -113,7 +114,11 @@ function verDeArriba() {
   volar(p, blanco, fovAire(), () => { modo = 'aire'; abrir(false, true); orbita.target.copy(blanco); orbita.enabled = true; orbita.update(); }, false, corrimiento());
   modo = modo === 'aire' ? 'aire' : 'baja'; decir('La Bombonera', 'Tocá una tribuna, una calle o un techo para bajar ahí'); marcar('arriba'); document.body.classList.remove('en-lugar'); $('salir').hidden = true;
 }
+// Atrás, en el celular, vuelve al aire. Si se entró derecho a un lugar, vuelve a la portada.
+const subir = () => { if (bajado) history.back(); else verDeArriba(); };
+addEventListener('popstate', () => { if (bajado && !history.state?.lugar && !history.state?.capa) { bajado = false; verDeArriba(); } });
 function pararse(ojo, a, titulo, detalle, id, camina) {
+  if (listo && !bajado && !document.body.classList.contains('en-lugar')) { bajado = true; history.pushState({ lugar: true }, ''); }
   andar.soltar(); document.body.classList.add('en-lugar'); hacerLugar(ojo); aca = ojo;
   volar(ojo, a, chicoAlto(), () => { modo = 'lugar'; const e = new THREE.Euler().setFromQuaternion(camara.quaternion, 'YXZ'); mira.yaw = e.y; mira.pitch = e.x; mira.fov = camara.fov; }, camina);
   decir(titulo, detalle); marcar(id); if (!id) parte(sala ? 'adentro' : 'afuera'); $('salir').hidden = false;
@@ -150,7 +155,7 @@ const andar = moverse({
 });
 const IR = {
   ...Object.fromEntries(Object.keys(LUGARES).map(id => [id, () => adentroA(id)])),
-  arriba: verDeArriba,
+  arriba: subir,
   doce: () => sentarse(1, 6, .1, 'doce'),
   sur: () => sentarse(2, 9, .885, 'sur'),
   platea: () => sentarse(0, 12, .5, 'platea'),
@@ -163,7 +168,7 @@ const IR = {
 };
 for (const b of botones) b.onclick = () => IR[b.dataset.ir]();
 for (const b of $('horas').children) b.onclick = () => hora(b.dataset.hora);
-$('salir').onclick = verDeArriba;
+$('salir').onclick = subir;
 
 // tocar una tribuna, girar la cabeza y acercar
 const dedo = new THREE.Vector2(), dedos = new Map(); let bajo = null, pinza = 0;
@@ -208,7 +213,7 @@ lienzo.addEventListener('keydown', ev => {
   const f = { ArrowLeft: [.08, 0], ArrowRight: [-.08, 0], ArrowUp: [0, .06], ArrowDown: [0, -.06] }[ev.key]; if (!f || vuelo || modo === 'lugar') return; ev.preventDefault(); // a pie, las flechas caminan: andar.js
   { const e = new THREE.Spherical().setFromVector3(camara.position.clone().sub(orbita.target)); e.theta -= f[0]; e.phi = THREE.MathUtils.clamp(e.phi - f[1], .15, 1.46); camara.position.setFromSpherical(e).add(orbita.target); orbita.update(); sucio = true; }
 });
-addEventListener('keydown', ev => { if (ev.key === 'Escape' && modo === 'lugar' && !$('sobre').open) verDeArriba(); });
+addEventListener('keydown', ev => { if (ev.key === 'Escape' && modo === 'lugar' && !$('sobre').open) subir(); });
 
 // ---------- La gente ----------
 let gente = null;
@@ -265,6 +270,7 @@ renderer.setAnimationLoop(cuadro);
 $('cargando').hidden = true; document.body.classList.add('lista'); andar.listo();
 const irAlHash = () => IR[location.hash.slice(1)]?.();
 if (location.hash !== '#arriba') irAlHash();
+listo = true;
 if (entra && vuelo) vuelo.dura = 1;
 addEventListener('hashchange', irAlHash);
 

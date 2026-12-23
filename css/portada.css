@@ -258,10 +258,12 @@ select,button{color:inherit}
   .linea ol{padding:1rem 0 0}
 }
 @media (max-width:560px){
-  .marca{display:none}
-  .barra{grid-template-columns:1fr;padding-inline:.5rem}
+  .barra{grid-template-columns:auto 1fr;gap:0;padding-inline:.5rem}
+  /* la marca lleva arriba de todo: aparece al bajar */
+  .marca{width:44px;justify-content:center;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+  .llena .marca{opacity:1;visibility:visible}
   .barra nav{justify-content:space-evenly;gap:0}
-  .barra nav a{padding:0 .4rem;font-size:min(.95rem,3.9vw)}
+  .barra nav a{padding:0 .4rem;font-size:min(.98rem,3.9vw)}
   .barra nav a:hover,.barra nav [aria-current]{background-size:calc(100% - .8rem) 3px}
   .solo-ancho{display:none!important}
   .luz-ayuda{display:none}
@@ -278,7 +280,9 @@ select,button{color:inherit}
   .mesa{height:470px}
   .paso{width:48px;height:48px}
   .tira div{padding-inline:.6rem;min-width:5.8rem}
-  .tira span{font-size:.92rem}
+  .tira span{font-size:.95rem}
+  .hitos{gap:1.8rem}
+  #linea p{line-height:1.6}
 }
 /* parado: la foto alta, y el nombre en dos renglones */
 @media (max-aspect-ratio:62/100){

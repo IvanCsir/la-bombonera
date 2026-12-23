@@ -2,7 +2,7 @@
 .cuenta{margin-top:1.3rem;font-weight:600;font-variant-numeric:tabular-nums}
 .jugada{margin-top:.15rem;max-width:none}
 .grilla{margin-top:.8rem;display:grid;grid-template-columns:minmax(0,.95fr) repeat(3,minmax(0,1fr));gap:clamp(.35rem,1vw,.7rem);max-width:clamp(480px,calc((100dvh - 390px)*1.28),860px)} /* las tres filas entran en la pantalla */
-.pista{display:flex;align-items:center;font:700 clamp(.8rem,1.6vw,1.05rem)/1.18 Anybody,sans-serif;font-stretch:90%;min-width:0}
+.pista{display:flex;align-items:center;font:700 clamp(.85rem,1.6vw,1.05rem)/1.18 Anybody,sans-serif;font-stretch:90%;min-width:0}
 .pista span{min-width:0;overflow-wrap:break-word}
 .pista.columna{align-items:end;padding-bottom:.35rem}
 .casillero{position:relative;container-type:inline-size;aspect-ratio:1;border:0;border-radius:6px;overflow:hidden;background:var(--marino);color:#fff;font:600 1rem 'Instrument Sans',sans-serif;padding:0;min-width:0}
@@ -10,7 +10,7 @@ button.casillero{cursor:pointer}
 button.casillero:hover{background:#0a2c74}
 .casillero svg.mas{width:28%;color:var(--celeste);display:block;margin:auto}
 .casillero .cara{position:absolute;inset:0}
-.casillero .nombre{position:absolute;inset:auto 0 0;padding:.35em .5em;font-size:clamp(.7rem,9cqi,1rem);line-height:1.12;background:var(--oro);color:var(--marino);text-align:left;hyphens:auto;overflow-wrap:anywhere}
+.casillero .nombre{position:absolute;inset:auto 0 0;padding:.35em .5em;font-size:clamp(.75rem,9cqi,1rem);line-height:1.12;background:var(--oro);color:var(--marino);text-align:left;hyphens:auto;overflow-wrap:anywhere}
 .casillero .nombre small{display:block;font-size:.9em;font-weight:500}
 .casillero.vacio .cara{opacity:.4}
 .casillero.vacio .nombre{background:var(--marino);color:#fff}

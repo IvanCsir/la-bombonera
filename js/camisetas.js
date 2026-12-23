@@ -1,4 +1,5 @@
 // El ropero: la grilla, los filtros y la ficha. La tela en 3D se carga recién al abrir la primera ficha.
+import './atras.js';
 import { CAMISETAS, TIPOS, reconstruida } from './camisetas/catalogo.js';
 
 const $ = id => document.getElementById(id);
@@ -43,7 +44,9 @@ function mostrar(c) {
   $('nota').textContent = c.nota ?? '';
   $('salvedad').textContent = c.filtrada ? 'Hecha a partir de fotos filtradas.' : reconstruida(c) ? 'Reconstruida: tonos y detalles aproximados.' : '';
   vidriera.classList.remove('lista'); $('giro').value = 0; acercar(false);
-  history.replaceState(null, '', '#' + c.id);
+  // La ficha es un paso del historial, así atrás la cierra; si se llegó derecho a ella, atrás vuelve a donde se estaba
+  if (ficha.open || location.hash === '#' + c.id) history.replaceState(history.state, '', '#' + c.id); else history.pushState({ capa: true }, '', '#' + c.id);
+  if (!ficha.open && !history.state?.capa) ficha.dataset.directa = '';
   if (!ficha.open) { ficha.showModal(); document.documentElement.style.overflow = 'hidden'; }
   ficha.scrollTop = 0;
   vestir(c, yo).catch(e => { console.warn('Sin 3D:', e.message); if (yo === turno) $('girar').hidden = true; });
@@ -94,7 +97,8 @@ $('cerrar').onclick = () => ficha.close();
 ficha.onclick = e => { if (e.target === ficha) ficha.close(); };
 ficha.onkeydown = e => { if (e.target.matches('input')) return; if (e.key === 'ArrowLeft') correr(-1); else if (e.key === 'ArrowRight') correr(1); };
 ficha.onclose = () => {
-  turno++; document.documentElement.style.overflow = ''; history.replaceState(null, '', location.pathname + location.search);
+  turno++; document.documentElement.style.overflow = ''; delete ficha.dataset.directa;
+  if (!history.state?.capa) history.replaceState(null, '', location.pathname + location.search); // si no, el paso lo saca atras.js
   items.get(actual.id).querySelector('a').focus({ preventScroll: true });
 };
 const abrir = () => { const c = porId.get(location.hash.slice(1)); if (c && c !== (ficha.open ? actual : null)) mostrar(c); };

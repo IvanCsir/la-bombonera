@@ -27,8 +27,8 @@
 @media (max-width:760px){
   .cuatro{grid-template-columns:1fr 1fr;margin-top:1.1rem}
   .cuatro li{display:grid;grid-template-columns:4.2rem 1fr;gap:.7rem;align-items:center}
-  .cuatro b{margin:0;font-size:1.02rem;font-stretch:88%}
-  .cuatro span:last-child{font-size:.92rem;line-height:1.25;display:block}
+  .cuatro b{margin:0;font-size:1.05rem;font-stretch:88%}
+  .cuatro span:last-child{font-size:.95rem;line-height:1.25;display:block}
   .decadas-boton{grid-template-columns:repeat(5,1fr)}
   .anios-boton{grid-template-columns:repeat(5,1fr)}
   .elegir{margin-top:1.3rem}

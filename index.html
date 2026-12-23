@@ -208,6 +208,14 @@
     <p>Sitio independiente, hecho por hinchas, sin vínculo con el Club Atlético Boca Juniors. <a href="privacidad.html">Privacidad y condiciones</a>.</p>
   </div>
 </footer>
+<script>
+  { // Al volver, cada sección arranca con el alto que tenía: si no, los partidos la estiran después y se pierde el lugar
+    const S = document.querySelectorAll('main > section[id]'), K = 'bombonera.altos';
+    try { const g = JSON.parse(sessionStorage.getItem(K)); if (g?.ancho === innerWidth) for (const s of S) if (g[s.id] && s.id !== 'inicio') s.style.minHeight = g[s.id] + 'px'; } catch {}
+    addEventListener('pagehide', () => { try { sessionStorage.setItem(K, JSON.stringify({ ancho: innerWidth, ...Object.fromEntries([...S].map(s => [s.id, s.getBoundingClientRect().height])) })); } catch {} });
+    let ancho = innerWidth; addEventListener('resize', () => { if (innerWidth !== ancho) { ancho = innerWidth; for (const s of S) s.style.minHeight = ''; } });
+  }
+</script>
 <script type="module" src="js/cielo.js"></script>
 <script type="module" src="js/portada.js"></script>
 <script type="module" src="js/hoy.js"></script>

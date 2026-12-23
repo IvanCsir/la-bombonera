@@ -61,7 +61,8 @@
   .barra-alta{padding-left:.7rem;padding-right:.7rem;padding-top:max(.7rem,env(safe-area-inset-top))}
   .ajustes{flex-direction:column;align-items:flex-end}
   .pie{padding-left:.7rem;padding-right:.7rem;grid-template-columns:minmax(0,1fr)}
-  #salir{display:none}   /* ya está «Desde el aire» */
+  .cartelito{gap:.7rem}
+  #salir{flex:none;margin-left:auto;padding:0 .2rem}
   .acerca{grid-row:1;grid-column:1;align-self:end;justify-self:start;min-height:40px!important}
   .en-lugar .acerca{display:none}
   .pie>.andar{grid-column:1;grid-row:1}

@@ -51,5 +51,7 @@
   #mesa{order:-1}
   .armado #mesa{order:0}
   .plantel{max-height:52svh}
+  .formas{display:grid;grid-template-columns:repeat(5,1fr)}
+  .formas button{padding:0;font-size:.95rem}
   .cancha{gap:.7rem}
 }

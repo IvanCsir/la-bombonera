@@ -268,3 +268,4 @@ try {
   console.error(e);
   $('fichaDatos').replaceChildren(el('b', { textContent: 'No se cargaron los partidos' }), el('p', { textContent: 'Revisá la conexión y volvé a cargar la página.' }));
 }
+for (const id of ['partidos', 'balance', 'historia']) $(id).style.minHeight = ''; // ya tienen su alto: ver el script de index.html

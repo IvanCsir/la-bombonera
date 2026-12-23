@@ -33,7 +33,7 @@
   <div class="fundido" id="fundido" aria-hidden="true"></div>
 
   <header class="barra-alta">
-    <a class="volver" href="index.html"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3"/></svg>Volver</a>
+    <a class="volver atras" href="./"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3"/></svg>Inicio</a>
     <div class="ajustes">
       <div class="horas" id="horas" role="group" aria-label="Hora">
         <button type="button" data-hora="dia">Día</button><button type="button" data-hora="tarde">Tarde</button><button type="button" data-hora="noche">Noche</button>
@@ -45,7 +45,7 @@
   <div class="pie">
     <div class="cartelito">
       <div aria-live="polite"><b id="donde">La Bombonera</b><p id="detalle">Tocá una tribuna, una calle o un techo para bajar ahí</p></div>
-      <button type="button" id="salir" hidden>Volver arriba</button>
+      <button type="button" id="salir" hidden>Desde el aire</button>
     </div>
     <div class="andar">
       <div class="pasos" id="pasos">
@@ -102,6 +102,7 @@
   </dialog>
 </main>
 <script type="module">
+  import './js/atras.js';
   const aviso = document.getElementById('cargando');
   document.getElementById('acerca').onclick = () => document.getElementById('sobre').showModal();
   try {

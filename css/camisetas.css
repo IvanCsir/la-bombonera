@@ -58,6 +58,11 @@
 }
 @media (max-width:520px){
   .perchero{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .tipos button{padding:0 .75rem}
+  /* Los filtros, en un renglón que se corre de costado */
+  .controles{margin-top:1.3rem}
+  .tipos{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;margin-inline:-1.1rem;padding:4px 1.1rem;width:calc(100% + 2.2rem);flex:none}
+  .tipos::-webkit-scrollbar{display:none}
+  .tipos button{flex:none;padding:0 .85rem}
+  .perchero i{font-size:.88rem}
 }
 @media (prefers-reduced-motion:reduce){.perchero img{transition:none}}

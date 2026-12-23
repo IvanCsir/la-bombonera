@@ -3,6 +3,7 @@
 // Lo que tiene cada uno está en el servidor, que sortea los sobres y hace los cambios: ver supabase/album.sql.
 import { $, bajar, cuantos, esc, foto, guardado, suave } from './base.js';
 import { CANJE, EN_SOBRE, EPOCAS, epocaDe, repetidas, TOPE, VACIO } from './album-motor.js';
+import { alQuedar } from './atras.js';
 import { armar, repartirHojas } from './album-hojas.js';
 import { montarCambios } from './cambios.js';
 import { conCuenta, llamar, pedirCuenta, pieDeCuenta } from './cuenta.js';
@@ -140,7 +141,7 @@ function mostrar(v, { sentido = 0 } = {}) {
   // Al verlas ya quedan pegadas
   const pegadas = nuevasEn(v);
   if (pegadas.length) { E = { ...E, nuevas: E.nuevas.filter(k => !pegadas.includes(k)) }; pedir('pegar', { p_figuritas: pegadas }).catch(() => {}); }
-  if (location.hash !== hash) history.replaceState(null, '', hash);
+  if (location.hash !== hash) history.replaceState(history.state, '', hash);
   guardado.poner('album.anio', p.a);
   document.title = `${p.especial ? '' : `${p.a}: `}${p.lema}${h > 1 ? `, hoja ${h}` : ''}. El álbum de Boca`;
   $('aviso').textContent = '';
@@ -159,11 +160,12 @@ function cerrarLibro() {
 }
 const repintar = () => actual < 0 ? tablero() : mostrar(actual);
 // Abre el libro en una hoja, o la da vuelta si ya está abierto
-function abrirEn(v) {
+const abrirEn = v => alQuedar(() => {
   if (actual >= 0) return v === actual ? mostrar(v) : ir(v);
-  history.pushState(null, '', vistas[v].hash);
+  history.pushState({ libro: true }, '', vistas[v].hash);
   pantalla(() => { mostrar(v); $('libro').focus({ preventScroll: true }); });
-}
+});
+const alPuesto = () => pantalla(() => { cerrarLibro(); $('abrirAlbum').focus({ preventScroll: true }); });
 
 // ---- El puesto y el índice ----
 const DE_MUESTRA = ['2007-j', '1981-j', '2000-j', '1977-j', '1963-j']; // sin cuenta, el que más jugó de esos años: se completa al cargar
@@ -348,7 +350,7 @@ function lupa(id) {
     caja.innerHTML = `<div>${X}<span class="${clase(f)}">${cuerpo(f)}</span><div class="datos"><h2>${esc(titulo(f))}</h2><p>${f.k[0] === 'j' ? `${rol ? `${esc(rol)}. ` : ''}En ${f.a} jugó ${cuantos(f.pj, 'partido', 'partidos')} e hizo ${f.g ? cuantos(f.g, 'gol', 'goles') : 'cero goles'}.` : f.k[0] === 'p' ? `${esc(f.t)}, el ${fecha(f.f)}, de ${{ L: 'local', V: 'visitante' }[f.c] ?? 'neutral'}.${pen || ''}`.replace('de neutral', 'en cancha neutral') : deTipo(f, 't') ? `${esc(detalle(f))}: ${lista(f.finales.map(g => `${g[0]} a ${g[1]} ${{ L: 'de local', V: 'de visitante' }[g[2]] ?? 'en cancha neutral'}`))}. ${f.finales.length > 1 ? 'El último partido fue' : 'Se jugó'} el ${fecha(f.f)}.${pen || ''}${f.nota ? ` ${esc(f.nota)}` : ''}` : `${esc(detalle(f))}.`}</p>${c > 1 ? `<p>Tenés ${c}: una pegada y ${cuantos(c - 1, 'repetida', 'repetidas')}.</p><button type="button" class="entrar" id="ofrecer">Ofrecerla para cambiar</button>` : ''}${link ? `<p><a href="${link[0]}">${link[1]}</a></p>` : ''}${cred ? `<p class="credito">Foto: <a href="${esc(cred[1])}">${esc(cred[0])}</a></p>` : ''}</div></div>`;
   } else {
     caja.innerHTML = `<div>${X}<div class="datos"><h2>Te falta</h2><p>${esc(titulo(f))}, ${f.k[0] === 'e' ? esc(f.t) : f.k[0] === 't' ? 'para la vitrina' : `de ${f.a}`}.</p><p>${!dentro ? 'Entrá con tu cuenta para juntar figuritas: puede salir en cualquier sobre.' : r >= CANJE ? `Podés conseguirla ahora con ${CANJE} de tus ${r} repetidas, o buscar a alguien que la cambie por una.` : `Puede salir en cualquier sobre. También la podés cambiar por ${CANJE} repetidas${r ? `: por ahora tenés ${r}` : ''}.${r ? ' O buscar a alguien que la cambie por una.' : ''}`}</p>${dentro && r ? `<div class="acciones">${r >= CANJE ? `<button type="button" class="entrar" id="canjear">Usar ${CANJE} repetidas</button>` : ''}<button type="button" class="${r >= CANJE ? 'liso' : 'entrar'}" id="buscar">Buscarla en un cambio</button></div><p class="credito" role="status"></p>` : dentro ? '' : '<button type="button" class="entrar" id="aEntrar">Ir a entrar</button>'}</div></div>`;
-    if ($('aEntrar')) $('aEntrar').onclick = () => { caja.close(); $('volver').click(); };
+    if ($('aEntrar')) $('aEntrar').onclick = () => { caja.close(); alQuedar(() => $('volver').click()); };
     if ($('buscar')) $('buscar').onclick = () => { caja.close(); cambios.abrir({ busca: id }); };
     if ($('canjear')) $('canjear').onclick = async e => {
       e.target.disabled = true;
@@ -381,14 +383,17 @@ parada.addEventListener('change', () => {
 });
 $('antes').onclick = () => ir(actual - 1);
 $('despues').onclick = () => ir(actual + 1);
+// Cerrar el libro es volver al puesto. Si se llegó derecho a una hoja, el puesto toma su lugar en el historial.
 $('volver').onclick = () => {
-  history.pushState(null, '', location.pathname + location.search);
-  pantalla(() => { cerrarLibro(); $('abrirAlbum').focus({ preventScroll: true }); });
+  if (history.state?.libro) return history.back(); // sigue en hashchange
+  history.replaceState(null, '', location.pathname + location.search);
+  alPuesto();
 };
+$('abrirAlbum').onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); abrirEn(vistas.findIndex(v => v.hash === e.currentTarget.hash)); };
 $('abrir').onclick = () => conSesion(apertura);
 addEventListener('hashchange', () => {
   const v = deHash();
-  if (v < 0) pantalla(cerrarLibro); else if (actual < 0) pantalla(() => mostrar(v)); else ir(v);
+  if (v < 0) { if (actual >= 0) alPuesto(); } else if (actual < 0) pantalla(() => mostrar(v)); else ir(v);
 });
 for (const b of document.querySelectorAll('[data-indice]')) b.onclick = () => { $('indice').showModal(); $('indice').querySelector('[aria-current]')?.scrollIntoView({ block: 'center' }); };
 $('indice').addEventListener('click', e => {
@@ -402,7 +407,8 @@ addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') ir(actual - 1); else if (e.key === 'ArrowRight') ir(actual + 1); else if (e.key === 'Escape') $('volver').click();
 });
 let dedo = null;
-$('lector').addEventListener('touchstart', e => { dedo = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+$('lector').addEventListener('touchstart', e => { const x = e.touches[0].clientX; // desde el borde es el gesto de volver del celular; con la hoja ampliada, moverse por ella
+  dedo = e.touches.length === 1 && x > 24 && x < innerWidth - 24 && !(visualViewport?.scale > 1.05) ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
 $('lector').addEventListener('touchend', e => {
   if (!dedo) return;
   const x = e.changedTouches[0].clientX - dedo[0], y = e.changedTouches[0].clientY - dedo[1];
