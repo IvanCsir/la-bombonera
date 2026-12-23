@@ -278,3 +278,18 @@ export function tomar(cual, { lado, arriba, abajo }, ancho, sobra = 1.5) {
   const c = Object.assign(document.createElement('canvas'), { width: Math.round(w / sobra), height: Math.round(h / sobra) }), x = c.getContext('2d');
   x.imageSmoothingQuality = 'high'; x.drawImage(lienzo, 0, 0, c.width, c.height); return c;
 }
+
+// La silueta del estadio con el mismo cuadro que tomar(): opaca donde hay algo construido y transparente en el cielo.
+// En la portada, el título pasa por detrás de las tribunas gracias a esto.
+export function recortar({ lado, arriba, abajo }, ancho, sobra = 2) {
+  tomar('dia', { lado, arriba, abajo }, ancho, sobra); // deja la cámara puesta
+  const negro = new THREE.MeshBasicMaterial({ color: '#000', side: THREE.DoubleSide, fog: false }), fondo = escena.background;
+  domo.visible = false; escena.overrideMaterial = negro; escena.background = new THREE.Color('#fff');
+  renderer.setRenderTarget(null); renderer.render(escena, camara);
+  const c = Object.assign(document.createElement('canvas'), { width: Math.round(lienzo.width / sobra), height: Math.round(lienzo.height / sobra) }), x = c.getContext('2d');
+  x.imageSmoothingQuality = 'high'; x.drawImage(lienzo, 0, 0, c.width, c.height);
+  domo.visible = true; escena.overrideMaterial = null; escena.background = fondo;
+  const d = x.getImageData(0, 0, c.width, c.height);
+  for (let i = 0; i < d.data.length; i += 4) { d.data[i + 3] = 255 - d.data[i]; d.data[i] = d.data[i + 1] = d.data[i + 2] = 0; }
+  x.putImageData(d, 0, 0); return c;
+}

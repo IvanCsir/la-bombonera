@@ -1,14 +1,20 @@
-// La portada: el mapa de butacas, el balance por década y la línea de las canchas.
+// Los partidos de la portada: el mapa de butacas con su línea de tiempo y sus décadas, y el balance contra cada rival.
 const $ = id => document.getElementById(id);
 const FICHA = 'https://historiadeboca.com.ar/partido/';
 const INAUGURACION = '1940-05-25';
 const COLOR = { g: '#ffc629', e: '#8db5f2', p: '#051d56' };
+const NOMBRES = { g: ['ganado', 'ganados'], e: ['empatado', 'empatados'], p: ['perdido', 'perdidos'] };
 const MES = 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split(' ');
+const calma = matchMedia('(prefers-reduced-motion:reduce)');
 const fechaLarga = f => { const [a, m, d] = f.split('-').map(Number); return `${d} de ${MES[m - 1]} de ${a}`; };
 const n = x => x.toLocaleString('es-AR');
 const pl = (x, uno, varios) => `${n(x)} ${x === 1 ? uno : varios}`;
 const el = (tag, props = {}, ...hijos) => { const e = Object.assign(document.createElement(tag), props); e.append(...hijos); return e; };
 const cuenta = l => l.reduce((s, p) => (s[p.r]++, s), { g: 0, e: 0, p: 0 });
+function opciones(partidos) {
+  const veces = {}; for (const p of partidos) veces[p.rival] = (veces[p.rival] ?? 0) + 1;
+  return Object.keys(veces).sort((a, b) => a.localeCompare(b, 'es')).map(r => new Option(`${r} (${veces[r]})`, r));
+}
 
 // ---------- El mapa ----------
 // La Bombonera en metros, con el centro del campo en (0,0): tres bandejas que rodean el campo por tres
@@ -36,77 +42,130 @@ function butacas(cant) { // la separación más grande con la que entran todos
   return { s: a, puntos: tribuna(a).slice(0, cant) };
 }
 
-function mapa(partidos) {
-  const lienzo = $('estadio'), c = lienzo.getContext('2d');
-  const { s, puntos } = butacas(partidos.length);
-  const fondo = separacion(FILAS - 1, s) + s;
-  const mitad = CAMPO.x + fondo, alto = CAMPO.y * 2 + fondo + 24;
+function mapa(partidos) { // devuelve lo que el balance le pide: ver(partido) y rival(nombre)
+  const lienzo = $('estadio'), c = lienzo.getContext('2d'), N = partidos.length;
+  const { s, puntos } = butacas(N);
+  const fondo = separacion(FILAS - 1, s) + s, mitad = CAMPO.x + fondo, alto = CAMPO.y * 2 + fondo + 24;
   lienzo.parentElement.style.aspectRatio = (mitad * 2 + 3) / (alto + 3);
-  let sel = partidos.length - 1, enFiltro = partidos.map(() => true), esc = 1, ox = 0, oy = 0;
+  let sel = N - 1, enFiltro = partidos.map(() => true), hasta = N, decada = '', esc = 1, ox = 0, oy = 0, llena = 0, cuadro = 0;
+  const brillo = new Float32Array(N).fill(1); // cuánto se ve cada butaca; va de a poco hacia lo que pide el filtro
+  const meta = i => i >= hasta ? 0 : enFiltro[i] ? 1 : .13;
 
   function dibujar() {
-    const w = lienzo.clientWidth, h = lienzo.clientHeight, dpr = Math.min(devicePixelRatio || 1, 3);
+    const w = lienzo.clientWidth, h = lienzo.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
     if (!w) return;
-    lienzo.width = w * dpr; lienzo.height = h * dpr;
+    const W = Math.round(w * dpr), H = Math.round(h * dpr);
+    if (lienzo.width !== W || lienzo.height !== H) { lienzo.width = W; lienzo.height = H; }
     esc = Math.min(w / (mitad * 2 + 3), h / (alto + 3));
     ox = w / 2; oy = (h - alto * esc) / 2 + (CAMPO.y + fondo) * esc;
-    c.setTransform(dpr * esc, 0, 0, dpr * esc, dpr * ox, dpr * oy);
+    const k = dpr * esc, X = dpr * ox, Y = dpr * oy;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); c.setTransform(k, 0, 0, k, X, Y);
     // campo
     c.fillStyle = '#082f82'; c.fillRect(-CAMPO.x, -CAMPO.y, CAMPO.x * 2, CAMPO.y * 2);
     c.strokeStyle = 'rgba(228,237,252,.5)'; c.lineWidth = .6;
     c.strokeRect(-CAMPO.x + 1, -CAMPO.y + 1, CAMPO.x * 2 - 2, CAMPO.y * 2 - 2);
-    c.beginPath(); c.moveTo(0, -CAMPO.y + 1); c.lineTo(0, -21); c.moveTo(0, 21); c.lineTo(0, CAMPO.y - 1); c.stroke();
+    c.beginPath(); c.moveTo(0, -CAMPO.y + 1); c.lineTo(0, -21); c.moveTo(0, 23); c.lineTo(0, CAMPO.y - 1); c.stroke();
     for (const x of [-1, 1]) c.strokeRect(x < 0 ? -CAMPO.x + 1 : CAMPO.x - 17.5, -20, 16.5, 40);
     // palcos: el lado recto
     for (let i = 0; i < 4; i++) { c.fillStyle = i % 2 ? COLOR.g : COLOR.p; c.fillRect(-CAMPO.x - 6, CAMPO.y + 6 + i * 4, CAMPO.x * 2 + 12, 3); }
     // butacas
-    const t = s * .74;
+    const t = s * .74, radios = [t * .15, t * .15, t * .38, t * .38];
     puntos.forEach(([x, y, a], i) => {
-      const p = partidos[i];
-      c.save(); c.translate(x, y); c.rotate(a); c.globalAlpha = enFiltro[i] ? 1 : .13;
-      c.fillStyle = COLOR[p.r]; c.beginPath(); c.roundRect(-t / 2, -t / 2, t, t, [t * .15, t * .15, t * .38, t * .38]); c.fill();
+      const p = partidos[i], b = brillo[i], e = Math.max(1, b), cg = Math.cos(a) * e, sg = Math.sin(a) * e; // recién ocupada, da un saltito
+      c.setTransform(k * cg, k * sg, -k * sg, k * cg, X + x * k, Y + y * k);
+      c.beginPath(); c.roundRect(-t / 2, -t / 2, t, t, radios);
+      if (b < .1) { c.globalAlpha = 1; c.fillStyle = 'rgba(5,29,86,.45)'; c.fill(); if (b < .02) return; }
+      c.globalAlpha = Math.min(1, b); c.fillStyle = COLOR[p.r]; c.fill();
       if (p.r === 'p') { c.strokeStyle = COLOR.e; c.lineWidth = t * .1; c.stroke(); }
-      c.restore();
     });
-    // el elegido, y su resultado en el campo
-    if (sel >= 0) {
+    c.globalAlpha = 1; c.setTransform(k, 0, 0, k, X, Y);
+    c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const grande = "900 27px Anybody, 'Arial Black', sans-serif";
+    if (llena) { c.font = grande; c.fillText(partidos[Math.max(0, hasta - 1)].fecha.slice(0, 4), 0, 1.5); } // mientras se llena, el año va en el campo
+    else if (sel >= 0) { // el elegido, y su resultado en el campo
       const [x, y] = puntos[sel], p = partidos[sel];
-      c.fillStyle = '#fff'; c.strokeStyle = COLOR.p; c.lineWidth = 1.2;
+      c.strokeStyle = COLOR.p; c.lineWidth = 1.2;
       c.beginPath(); c.arc(x, y, s * 1.05, 0, 7); c.fill(); c.stroke();
       c.fillStyle = COLOR[p.r]; c.beginPath(); c.arc(x, y, s * .6, 0, 7); c.fill();
-      c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.font = "900 27px Anybody, 'Arial Black', sans-serif"; c.fillText(`${p.gf}-${p.gc}`, 0, 1.5);
+      c.fillStyle = '#fff'; c.font = grande; c.fillText(`${p.gf}-${p.gc}`, 0, -2.5);
+      c.font = "700 6.4px Anybody, 'Arial Black', sans-serif"; c.fillText(p.rival, 0, 16, 60);
     }
   }
+  // Las butacas se prenden y se apagan de a poco; cuando llegaron todas, deja de dibujar
+  function animar() {
+    cuadro = 0; let faltan = 0;
+    for (let i = 0; i < N; i++) { const m = meta(i), d = m - brillo[i]; if (Math.abs(d) > .02) { brillo[i] += d * .2; faltan++; } else brillo[i] = m; }
+    dibujar(); if (faltan && !llena) cuadro = requestAnimationFrame(animar);
+  }
+  function refrescar() {
+    if (calma.matches) { for (let i = 0; i < N; i++) brillo[i] = meta(i); dibujar(); }
+    else cuadro ||= requestAnimationFrame(animar);
+  }
 
-  function elegir(i) {
-    sel = i;
-    const p = partidos[i], caja = $('fichaDatos');
-    if (!p) caja.replaceChildren(el('b', { textContent: 'Sin partidos' }), el('p', { textContent: 'Boca no jugó con ese rival en esa década. Probá con otra combinación.' }));
+  const sirve = i => enFiltro[i] && i < hasta;
+  const ultimo = () => { for (let i = hasta - 1; i >= 0; i--) if (enFiltro[i]) return i; return -1; };
+  function vecino(paso) { if (sel < 0) return -1; for (let i = sel + paso; i >= 0 && i < N; i += paso) if (sirve(i)) return i; return -1; }
+  function ficha() {
+    const p = partidos[sel], caja = $('fichaDatos');
+    if (!p) caja.replaceChildren(el('b', { textContent: 'Sin partidos' }), el('p', { textContent: 'No hay partidos con esa combinación. Probá con otro rival, otra década o más años.' }));
     else caja.replaceChildren(
       el('b', { textContent: `Boca ${p.gf}, ${p.rival} ${p.gc}` }),
       el('p', { textContent: `${p.pen ? `Por penales, ${p.pen[0]} a ${p.pen[1]}. ` : ''}${fechaLarga(p.fecha)}` }),
       el('p', { textContent: [p.torneo, p.ronda].filter(Boolean).join(', ') }),
       el('a', { href: FICHA + p.url, textContent: 'Ver la ficha en Historia de Boca' }));
     $('antes').disabled = vecino(-1) < 0; $('despues').disabled = vecino(1) < 0;
-    dibujar();
   }
-  function vecino(paso) { for (let i = sel + paso; i >= 0 && i < partidos.length; i += paso) if (enFiltro[i]) return i; return -1; }
-  const mover = paso => { const i = vecino(paso); if (i >= 0) elegir(i); };
+  const elegir = i => { sel = i; ficha(); refrescar(); };
+  const mover = paso => { parar(); const i = vecino(paso); if (i >= 0) elegir(i); };
 
-  function filtrar() {
-    const rival = $('rival').value, dec = $('decada').value;
-    enFiltro = partidos.map(p => (!rival || p.rival === rival) && (!dec || p.fecha.slice(0, 3) === dec.slice(0, 3)));
-    const t = cuenta(partidos.filter((_, i) => enFiltro[i]));
-    $('nG').textContent = pl(t.g, 'ganado', 'ganados'); $('nE').textContent = pl(t.e, 'empatado', 'empatados'); $('nP').textContent = pl(t.p, 'perdido', 'perdidos');
-    $('limpiar').hidden = !rival && !dec;
-    elegir(enFiltro[sel] ? sel : enFiltro.lastIndexOf(true));
+  function cuentas() {
+    const t = { g: 0, e: 0, p: 0 }; for (let i = 0; i < hasta; i++) if (enFiltro[i]) t[partidos[i].r]++;
+    for (const k of ['g', 'e', 'p']) { const K = k.toUpperCase(); $(`n${K}`).textContent = n(t[k]); $(`t${K}`).textContent = NOMBRES[k][+(t[k] !== 1)]; }
+    const anio = hasta >= N ? 'hoy' : partidos[hasta - 1].fecha.slice(0, 4), h = $('hasta');
+    $('hastaAnio').textContent = anio; h.value = hasta; h.setAttribute('aria-valuetext', anio); h.style.setProperty('--v', `${hasta / N * 100}%`);
+    $('limpiar').hidden = llena || (!$('rival').value && !decada && hasta >= N); // mientras se llena no aparece
   }
+  function filtrar() {
+    parar();
+    const rival = $('rival').value;
+    enFiltro = partidos.map(p => (!rival || p.rival === rival) && (!decada || p.fecha.startsWith(decada.slice(0, 3))));
+    for (const b of $('decadas').children) b.setAttribute('aria-pressed', b.dataset.d === decada);
+    if (decada && ultimo() < 0) hasta = N;
+    if (!sirve(sel)) sel = ultimo();
+    cuentas(); ficha(); refrescar();
+  }
+
+  // ---- La línea de tiempo ----
+  function parar() {
+    if (!llena) return;
+    cancelAnimationFrame(llena); llena = 0; $('play').classList.remove('anda'); $('play').setAttribute('aria-label', 'Ver cómo se llena desde 1940');
+    sel = ultimo(); cuentas(); ficha(); refrescar();
+  }
+  function llenar() {
+    if (llena) return parar();
+    if (calma.matches) { hasta = N; sel = ultimo(); cuentas(); ficha(); return refrescar(); }
+    const de = hasta >= N ? 0 : hasta, dura = 9000 * (N - de) / N; let t0 = 0;
+    if (!de) brillo.fill(0);
+    $('play').classList.add('anda'); $('play').setAttribute('aria-label', 'Pausar');
+    hasta = Math.max(1, de);
+    const paso = t => {
+      t0 ||= t; const k = Math.min(1, (t - t0) / dura), h = Math.max(hasta, Math.round(de + (N - de) * k));
+      for (let i = 0; i < N; i++) brillo[i] += (meta(i) - brillo[i]) * .16;
+      for (let i = hasta - 1; i < h; i++) if (enFiltro[i]) brillo[i] = 1.7;
+      hasta = h; cuentas(); dibujar();
+      if (k < 1) llena = requestAnimationFrame(paso); else parar();
+    };
+    llena = requestAnimationFrame(paso);
+  }
+  $('play').onclick = llenar;
+  $('hasta').min = 1; $('hasta').max = N;
+  $('hasta').oninput = () => { const v = +$('hasta').value; parar(); hasta = v; sel = ultimo(); cuentas(); ficha(); refrescar(); };
 
   function tocar(ev) {
+    if (llena) { if (ev.type === 'click') parar(); return; }
     const r = lienzo.getBoundingClientRect(), x = (ev.clientX - r.left - ox) / esc, y = (ev.clientY - r.top - oy) / esc;
     let mejor = -1, dist = Math.max(s * 1.5, 14 / esc) ** 2;
-    puntos.forEach(([px, py], i) => { const d = (px - x) ** 2 + (py - y) ** 2; if (enFiltro[i] && d < dist) { dist = d; mejor = i; } });
+    puntos.forEach(([px, py], i) => { const d = (px - x) ** 2 + (py - y) ** 2; if (sirve(i) && d < dist) { dist = d; mejor = i; } });
     if (mejor >= 0 && mejor !== sel) elegir(mejor);
   }
   lienzo.addEventListener('click', tocar);
@@ -114,65 +173,87 @@ function mapa(partidos) {
   lienzo.addEventListener('keydown', ev => { const p = { ArrowLeft: -1, ArrowRight: 1 }[ev.key]; if (p) { ev.preventDefault(); mover(p); } });
   $('antes').onclick = () => mover(-1); $('despues').onclick = () => mover(1);
 
-  const veces = {}; for (const p of partidos) veces[p.rival] = (veces[p.rival] ?? 0) + 1;
-  $('rival').append(...Object.keys(veces).sort((a, b) => a.localeCompare(b, 'es')).map(r => new Option(`${r} (${veces[r]})`, r)));
-  $('decada').append(...[...new Set(partidos.map(p => p.fecha.slice(0, 3) + '0'))].map(d => new Option(`${d} a ${+d + 9}`, d)));
-  $('rival').onchange = $('decada').onchange = filtrar;
-  $('limpiar').onclick = () => { $('rival').value = $('decada').value = ''; filtrar(); $('rival').focus(); };
+  // ---- Los filtros: el rival, y una columna por década, tan alta como partidos tuvo ----
+  $('rival').append(...opciones(partidos));
+  const decadas = Object.entries(Object.groupBy(partidos, p => p.fecha.slice(0, 3) + '0')), mayor = Math.max(...decadas.map(([, l]) => l.length));
+  for (const [d, l] of decadas) {
+    const q = cuenta(l), pila = el('span', { className: 'pila' }); pila.style.height = `${l.length / mayor * 100}%`;
+    for (const k of ['p', 'e', 'g']) { const i = el('i', { className: k }); i.style.flex = q[k]; pila.append(i); }
+    const b = el('button', { type: 'button' }, el('span', { className: 'pozo' }, pila), el('b', { textContent: d }), el('small', { textContent: `${Math.round(q.g / l.length * 100)} % ganados` }));
+    b.dataset.d = d; b.setAttribute('aria-pressed', 'false');
+    b.setAttribute('aria-label', `Década de ${d}: ${pl(q.g, ...NOMBRES.g)}, ${pl(q.e, ...NOMBRES.e)}, ${pl(q.p, ...NOMBRES.p)}`);
+    b.onclick = () => { decada = decada === d ? '' : d; filtrar(); };
+    $('decadas').append(b);
+  }
+  const todos = (rival = '') => { $('rival').value = rival; decada = ''; hasta = N; filtrar(); };
+  $('rival').onchange = filtrar;
+  $('limpiar').onclick = () => { todos(); $('rival').focus(); };
+
   new ResizeObserver(dibujar).observe(lienzo);
-  document.fonts?.load("900 27px Anybody").then(dibujar, () => {});
+  document.fonts?.load('900 27px Anybody').then(dibujar, () => {});
   filtrar();
+  // la primera vez que se ve, el estadio se llena solo
+  let tocado = false;
+  if (!calma.matches) new IntersectionObserver(([e], o) => { if (!e.isIntersecting) return; o.disconnect(); if (!tocado && $('limpiar').hidden) llenar(); }, { threshold: .55 }).observe(lienzo);
+
+  const subir = () => { tocado = true; $('partidos').scrollIntoView({ behavior: calma.matches ? 'auto' : 'smooth' }); lienzo.focus({ preventScroll: true }); };
+  return { ver(p) { todos(); elegir(partidos.indexOf(p)); subir(); }, rival(r) { todos(r); subir(); } };
 }
 
 // ---------- El balance ----------
-function balance(partidos) {
-  const t = cuenta(partidos), total = partidos.length, pct = x => Math.round(x / total * 100);
-  $('resumen').textContent = `En ${n(total)} partidos oficiales, Boca ganó ${n(t.g)}, empató ${n(t.e)} y perdió ${n(t.p)}. Se fue de su estadio con una derrota en ${pct(t.p)} de cada 100.`;
-  const claro = el('div', { className: 'claro' });
-  for (const [k, v] of [['g', 'Ganados'], ['e', 'Empatados'], ['p', 'Perdidos']]) claro.append(el('span', {}, el('i', { className: k }), v));
-  $('decadas').append(claro);
-  for (const [d, l] of Object.entries(Object.groupBy(partidos, p => p.fecha.slice(0, 3) + '0'))) {
-    const q = cuenta(l), barra = el('div', { className: 'barra' });
-    for (const k of ['g', 'e', 'p']) { const i = el('i', { className: k }); i.style.flex = q[k]; barra.append(i); }
-    barra.setAttribute('role', 'img'); barra.setAttribute('aria-label', `${q.g} ganados, ${q.e} empatados, ${q.p} perdidos`);
-    $('decadas').append(el('div', { className: 'dec' }, el('b', { textContent: d }), barra, el('span', { textContent: `${Math.round(q.g / l.length * 100)} % ganados de ${n(l.length)}` })));
+const RAPIDOS = ['River', 'Independiente', 'Racing', 'San Lorenzo', 'Vélez', 'Estudiantes (LP)'];
+function balance(partidos, elMapa) {
+  const tira = $('tira'), partes = {};
+  for (const k of ['g', 'e', 'p']) tira.append(partes[k] = el('div', { className: k }, el('b'), el('span')));
+  $('contra').append(...opciones(partidos).map(o => { o.textContent = o.value; return o; }));
+  for (const r of RAPIDOS) {
+    const b = el('button', { type: 'button', textContent: r.replace(' (LP)', '') }); b.dataset.r = r;
+    b.onclick = () => { $('contra').value = $('contra').value === r ? '' : r; ver(); };
+    $('rapidos').append(b);
   }
-  const goleada = partidos.reduce((m, p) => p.gf - p.gc > m.gf - m.gc || (p.gf - p.gc === m.gf - m.gc && p.gf > m.gf) ? p : m);
-  let racha = [], mejor = [];
-  for (const p of partidos) { racha = p.r === 'p' ? [] : [...racha, p]; if (racha.length > mejor.length) mejor = racha; }
-  const hito = (que, dato, cuando) => $('hitos').append(el('div', {}, el('dt', { textContent: que }), el('dd', {}, el('b', { textContent: dato }), cuando)));
-  const p1 = partidos[0];
-  hito('El primer partido oficial', `${p1.gf}-${p1.gc}`, `${p1.rival}, ${fechaLarga(p1.fecha)}`);
-  hito('La mayor goleada', `${goleada.gf}-${goleada.gc}`, `${goleada.rival}, ${fechaLarga(goleada.fecha)}`);
-  hito('La racha más larga sin perder', pl(mejor.length, 'partido', 'partidos'), `Del ${fechaLarga(mejor[0].fecha)} al ${fechaLarga(mejor.at(-1).fecha)}`);
+
+  function ver() {
+    const rival = $('contra').value, l = rival ? partidos.filter(p => p.rival === rival) : partidos, t = cuenta(l), total = l.length;
+    for (const k of ['g', 'e', 'p']) { const d = partes[k]; d.style.flexGrow = t[k]; d.classList.toggle('nada', !t[k]); d.firstChild.textContent = n(t[k]); d.lastChild.textContent = NOMBRES[k][+(t[k] !== 1)]; }
+    tira.setAttribute('aria-label', ['g', 'e', 'p'].map(k => pl(t[k], ...NOMBRES[k])).join(', '));
+    for (const b of $('rapidos').children) b.setAttribute('aria-pressed', b.dataset.r === rival);
+    const gf = l.reduce((s, p) => s + p.gf, 0), gc = l.reduce((s, p) => s + p.gc, 0), pct = x => Math.round(x / total * 100);
+    $('resumen').textContent = `${rival ? 'Jugaron' : 'Van'} ${pl(total, 'partido oficial', 'partidos oficiales')} en la Bombonera. Boca ganó el ${pct(t.g)} % y perdió el ${pct(t.p)} %; hizo ${pl(gf, 'gol', 'goles')} y le hicieron ${n(gc)}.`;
+
+    const hitos = $('hitos'); hitos.replaceChildren();
+    const hito = (que, dato, cuando, p) => {
+      const b = el('button', { type: 'button' }, el('span', { textContent: que }), el('b', { textContent: dato }), el('span', { textContent: cuando }), el('u', { textContent: 'Verlo en el mapa' }));
+      b.onclick = () => elMapa.ver(p); hitos.append(el('li', {}, b));
+    };
+    const cual = p => rival ? fechaLarga(p.fecha) : `${p.rival}, ${fechaLarga(p.fecha)}`;
+    hito('El primer partido oficial', `${l[0].gf}-${l[0].gc}`, cual(l[0]), l[0]);
+    const goleada = l.reduce((m, p) => p.gf - p.gc > m.gf - m.gc || (p.gf - p.gc === m.gf - m.gc && p.gf > m.gf) ? p : m);
+    if (goleada.r === 'g') hito('La mayor goleada', `${goleada.gf}-${goleada.gc}`, cual(goleada), goleada);
+    let racha = [], mejor = [];
+    for (const p of l) { racha = p.r === 'p' ? [] : [...racha, p]; if (racha.length > mejor.length) mejor = racha; }
+    if (mejor.length > 1) hito('La racha más larga sin perder', pl(mejor.length, 'partido', 'partidos'), `Del ${fechaLarga(mejor[0].fecha)} al ${fechaLarga(mejor.at(-1).fecha)}`, mejor.at(-1));
+    if (rival && total > 1) { const b = el('button', { type: 'button', className: 'entrar', textContent: `Ver los ${n(total)} en el mapa` }); b.onclick = () => elMapa.rival(rival); hitos.append(el('li', { className: 'todos' }, b)); }
+  }
+  $('contra').onchange = ver;
+  ver();
 }
 
-// ---------- Las canchas ----------
-// `de` y `a` son años con decimales, para la regla; `desde` y `hasta` recortan los partidos oficiales de local.
-const CANCHAS = [
-  { nombre: 'La primera, junto al río', cuando: '1905 a 1907', de: 1905.3, a: 1907.95, texto: 'Un terreno entre Pedro de Mendoza, Colorado, Sengüel y Caboto que antes usaba Independencia Sud. Ahí Boca le gana 4 a 0 a Mariano Moreno el 21 de abril de 1905. Un desalojo lo deja sin cancha en diciembre de 1907.' },
-  { nombre: 'Dársena Sud', cuando: '1908 a 1912', de: 1908, a: 1913, desde: '1908', hasta: '1912-12-31', texto: 'Al lado de las carboneras Wilson. Tiene una tribuna chica con una casilla para cambiarse. A fines de 1911 lo desalojan y muda todo, casilla incluida, a 100 metros. Un año después lo desalojan otra vez.' },
-  { nombre: 'Estudiantes, en Palermo', cuando: '1913', de: 1913, a: 1914, prestada: true, texto: 'El año del debut en Primera, Boca no tiene cancha: alquila la de Estudiantes, lejos del barrio.' },
-  { nombre: 'Wilde', cuando: '1914 y 1915', de: 1914, a: 1915.9, desde: '1914', hasta: '1915-12-31', texto: 'Donde hoy se cruzan el Acceso Sudeste y la calle Las Flores. Empieza con un 7 a 0 a Quilmes y se despide con un 5 a 0 a San Lorenzo, el primer partido entre los dos.' },
-  { nombre: 'Ministro Brin y Sengüel', cuando: '1916 a 1924', de: 1916.4, a: 1924.46, desde: '1916', hasta: '1924-06-30', texto: 'El 25 de mayo de 1916 Boca vuelve a La Boca. Acá gana sus primeros campeonatos, los de 1919, 1920 y 1923. Los últimos 13 partidos en esta cancha son 13 triunfos.' },
-  { nombre: 'Brandsen, de madera', cuando: '1924 a 1938', de: 1924.5, a: 1938.3, desde: '1924-07-01', hasta: '1938-12-31', texto: 'El mismo terreno de hoy. Se estrena el 6 de julio de 1924 con un 2 a 1 a Nacional de Montevideo, tiene luz desde fines de 1929 y es sede de la Copa América de 1937.' },
-  { nombre: 'Ferro, en Caballito', cuando: '1938 a 1940', de: 1938.3, a: 1940.4, prestada: true, texto: 'De prestado mientras se levanta el estadio de cemento.' },
-  { nombre: 'La Bombonera', cuando: 'Desde 1940', de: 1940.4, a: 2027, desde: INAUGURACION, hasta: '9999', texto: 'Se inaugura el 25 de mayo de 1940 y ya no se mueve.' },
-];
+// ---------- Cuántos partidos se jugaron en cada cancha ----------
 function canchas(enCasa) {
-  const x = a => (a - 1905) / (2027 - 1905) * 100;
-  for (const k of CANCHAS) {
-    const regla = el('div', { className: 'regla' }, el('i'));
-    regla.setAttribute('aria-hidden', 'true');
-    regla.style.setProperty('--x', `${x(k.de)}%`); regla.style.setProperty('--w', `${x(k.a) - x(k.de)}%`);
-    const cuerpo = el('div', {}, regla, el('p', { textContent: k.texto }));
-    if (k.desde) {
-      const l = enCasa.filter(p => p.fecha >= k.desde && p.fecha <= k.hasta), t = cuenta(l);
-      if (l.length) cuerpo.append(el('p', { className: 'record', textContent: `${pl(l.length, 'partido oficial', 'partidos oficiales')}: ${pl(t.g, 'ganado', 'ganados')}, ${pl(t.e, 'empatado', 'empatados')} y ${pl(t.p, 'perdido', 'perdidos')}.` }));
-    }
-    $('linea').append(el('li', { className: k.prestada ? 'prestada' : '' }, el('div', {}, el('h3', { textContent: k.nombre }), el('div', { className: 'cuando', textContent: k.cuando + (k.prestada ? ', prestada' : '') })), cuerpo));
+  for (const li of document.querySelectorAll('#linea [data-desde]')) {
+    const l = enCasa.filter(p => p.fecha >= li.dataset.desde && p.fecha <= li.dataset.hasta), t = cuenta(l);
+    if (l.length) li.append(el('p', { className: 'record', textContent: `${pl(l.length, 'partido oficial', 'partidos oficiales')}: ${pl(t.g, ...NOMBRES.g)}, ${pl(t.e, ...NOMBRES.e)} y ${pl(t.p, ...NOMBRES.p)}.` }));
   }
 }
+
+// ---------- La barra de arriba ----------
+const enlaces = [...document.querySelectorAll('#barra nav a')], secciones = enlaces.map(a => document.querySelector(a.hash));
+new IntersectionObserver(([e]) => $('barra').classList.toggle('llena', !e.isIntersecting), { rootMargin: '-70px 0px 0px' }).observe($('inicio'));
+const vistas = new Set(), marca = new IntersectionObserver(l => {
+  for (const e of l) e.isIntersecting ? vistas.add(e.target) : vistas.delete(e.target);
+  enlaces.forEach((a, i) => vistas.has(secciones[i]) ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+}, { rootMargin: '-45% 0px -54%' });
+secciones.forEach(s => marca.observe(s));
 
 try {
   const r = await fetch('datos/partidos.json');
@@ -182,7 +263,7 @@ try {
   const enCasa = todos.filter(p => d.canchas[p.cancha] === 'Boca Juniors');
   for (const p of enCasa) { p.r = p.gf > p.gc ? 'g' : p.gf < p.gc ? 'p' : 'e'; p.torneo = d.torneos[p.torneo]; }
   const bombonera = enCasa.filter(p => p.fecha >= INAUGURACION);
-  mapa(bombonera); balance(bombonera); canchas(enCasa);
+  balance(bombonera, mapa(bombonera)); canchas(enCasa);
 } catch (e) {
   console.error(e);
   $('fichaDatos').replaceChildren(el('b', { textContent: 'No se cargaron los partidos' }), el('p', { textContent: 'Revisá la conexión y volvé a cargar la página.' }));

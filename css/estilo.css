@@ -1,4 +1,4 @@
-/* La página es la camiseta: azul, franja de oro, azul. */
+/* Lo común a todas las páginas: colores, letra, botón principal y pie. */
 :root{--azul:#0b3a9b;--marino:#051d56;--oro:#ffc629;--celeste:#8db5f2;--hielo:#e4edfc;--blanco:#fff}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -9,131 +9,18 @@ h2{font-size:clamp(1.9rem,4.6vw,3.6rem)}
 p{margin:0}
 a{color:inherit;text-underline-offset:.18em}
 :focus-visible{outline:3px solid var(--oro);outline-offset:3px}
-.franja :focus-visible{outline-color:var(--marino)}
 .ancho{max-width:1160px;margin:0 auto;padding:0 clamp(1.1rem,4vw,2.5rem)}
 .bajada{font-size:clamp(1.1rem,1.6vw,1.3rem);line-height:1.45;max-width:34em;margin-top:1rem}
 .fuente{font-size:.9rem;margin-top:2.2rem;max-width:44em}
 .saltar{position:absolute;left:-999px}
 .saltar:focus{left:1rem;top:1rem;z-index:5;background:var(--oro);color:var(--marino);padding:.6rem 1rem}
 
-/* El mapa */
-.mapa{display:grid;grid-template-columns:minmax(300px,5fr) 8fr;grid-template-areas:"texto estadio" "ficha estadio";grid-template-rows:auto 1fr;column-gap:clamp(1rem,3vw,3rem);max-width:1500px;margin:0 auto;padding:clamp(1.4rem,3vw,2.6rem) clamp(1.1rem,4vw,3rem) clamp(2rem,4vw,3.5rem);min-height:min(100svh,900px);align-content:center}
-.mapa-texto{grid-area:texto;align-self:end}
-.estadio{grid-area:estadio;position:relative;align-self:center;aspect-ratio:1/.7;min-width:0}
-.estadio canvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;touch-action:manipulation}
-.clave{list-style:none;padding:0;margin:1.5rem 0 0;display:flex;flex-wrap:wrap;gap:.4rem 1.3rem;font-weight:600;font-variant-numeric:tabular-nums}
-.clave li{display:flex;align-items:center;gap:.5rem}
-.b{width:.85rem;height:.85rem;border-radius:3px 3px 5px 5px;display:block;flex:none}
-.b.g{background:var(--oro)}.b.e{background:var(--celeste)}.b.p{background:var(--marino);box-shadow:inset 0 0 0 1.5px var(--celeste)}
-.filtros{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.2rem;align-items:end}
-.filtros label{font-size:.9rem;font-weight:600}
-.filtros select,.filtros button{display:block;font:600 1rem 'Instrument Sans',sans-serif;height:46px;border:0;border-radius:4px;padding:0 .8rem;background:var(--marino);color:#fff;max-width:13rem}
-.filtros button{background:none;text-decoration:underline;text-underline-offset:.2em;cursor:pointer;padding:0 .3rem}
-.filtros button[hidden]{display:none}
-.ficha{grid-area:ficha;align-self:start;margin-top:1.8rem;display:grid;grid-template-columns:46px 1fr 46px;align-items:center;gap:.6rem;background:var(--marino);border-radius:6px;padding:.9rem .5rem;min-height:9.5rem}
-.ficha>button{height:46px;background:none;border:0;color:var(--oro);cursor:pointer;display:grid;place-items:center;border-radius:4px}
-.ficha>button:disabled{opacity:.3;cursor:default}
-.ficha-datos b{display:block;font:800 1.3rem/1.15 Anybody,sans-serif;font-stretch:100%}
-.ficha-datos p{font-size:.95rem;margin-top:.3rem}
-.ficha-datos a{color:var(--oro);font-weight:600;font-size:.95rem;display:inline-block;padding:.35rem 0}
-
 /* El botón principal de cada sección */
 .entrar{display:inline-block;margin-top:1.4rem;background:var(--oro);color:var(--marino);font-weight:700;font-size:1.1rem;text-decoration:none;border-radius:4px;padding:.85rem 1.4rem}
 .entrar:hover{background:#ffd65c}
-
-/* El juego del día */
-.hoy{padding:clamp(3rem,7vw,5.5rem) 0}
-.hoy .ancho{display:grid;grid-template-columns:minmax(150px,260px) 1fr;gap:clamp(1.3rem,5vw,4rem);align-items:center}
-.hoy canvas{display:block;width:100%;aspect-ratio:2/3;border-radius:6px;background:var(--marino)}
-.hoy h3{margin:2.6rem 0 0;font:800 1.25rem/1.15 Anybody,sans-serif;font-stretch:100%}
-.otros{list-style:none;padding:0;margin:.6rem 0 0;max-width:44em}
-.otros li{padding:.8rem 0;display:grid;grid-template-columns:11rem 1fr;gap:.1rem 1.4rem;align-items:baseline}
-.otros li+li{box-shadow:0 -1px 0 rgba(141,181,242,.35)}
-.otros a{font:700 1.1rem Anybody,sans-serif;font-stretch:95%;color:var(--oro)}
-
-/* El álbum */
-.figuritas{background:var(--marino);padding:clamp(3rem,7vw,5.5rem) 0}
-.figuritas .ancho{display:grid;grid-template-columns:5fr 6fr;gap:clamp(1.8rem,5vw,4rem);align-items:center}
-.figuritas ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.1rem}
-.figuritas li:first-child{grid-column:1/-1;width:62%;justify-self:center}
-.figuritas li a{display:block;background:#fff;color:var(--marino);padding:6px 6px 0;border-radius:4px;text-align:center;text-decoration:none;font:800 1.2rem/2.2rem Anybody,sans-serif;font-stretch:110%}
-.figuritas img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}
-@media (max-width:760px){.figuritas .ancho{grid-template-columns:1fr}}
-
-/* Las camisetas */
-.ropa{background:#d3deef;color:var(--marino);padding:clamp(3rem,7vw,5.5rem) 0}
-.ropa :focus-visible{outline-color:var(--azul)}
-.ropa ul{list-style:none;margin:1.6rem 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(.3rem,1.5vw,1.2rem)}
-.ropa li a{display:block;text-align:center;text-decoration:none;font:800 1.2rem/1.3 Anybody,sans-serif;font-stretch:100%}
-.ropa img{display:block;width:100%;height:auto}
-.ropa .entrar{background:var(--marino);color:#fff}
-.ropa .entrar:hover{background:var(--azul)}
-@media (max-width:560px){.ropa ul{grid-template-columns:repeat(6,minmax(0,1fr))}.ropa li{grid-column:span 2}.ropa li:nth-child(n+4){grid-column:span 3;padding:0 12%}}
-
-/* La franja de oro */
-.franja{background:var(--oro);color:var(--marino);padding:clamp(3rem,7vw,5.5rem) 0}
-.decadas{margin-top:2.4rem;display:grid;gap:.45rem}
-.dec{display:grid;grid-template-columns:3.4rem 1fr 9.5rem;gap:.9rem;align-items:center;font-variant-numeric:tabular-nums}
-.dec>b{font:800 1.05rem Anybody,sans-serif;font-stretch:100%}
-.barra{display:flex;height:1.9rem;gap:2px}
-.barra i{display:block}
-.barra .g{background:var(--azul)}.barra .e{background:#7f8fae}.barra .p{box-shadow:inset 0 0 0 2px var(--marino)}
-.dec span{font-size:.95rem}
-.claro{display:flex;flex-wrap:wrap;gap:.3rem 1.3rem;font-size:.95rem;font-weight:600;margin-bottom:.6rem}
-.claro span{display:flex;align-items:center;gap:.5rem}
-.claro i{width:.95rem;height:.95rem;display:block}
-.claro .g{background:var(--azul)}.claro .e{background:#7f8fae}.claro .p{box-shadow:inset 0 0 0 2px var(--marino)}
-.hitos{margin:2.8rem 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:1.6rem 2.4rem}
-.hitos dt{font-weight:600}
-.hitos dd{margin:.25rem 0 0}
-.hitos dd b{display:block;font:900 clamp(1.7rem,3vw,2.4rem)/1.05 Anybody,sans-serif;font-stretch:115%}
-
-/* Las canchas */
-.canchas{padding:clamp(3rem,7vw,5.5rem) 0}
-.linea{list-style:none;padding:0;margin:2.6rem 0 0}
-.linea li{display:grid;grid-template-columns:minmax(0,15rem) 1fr;gap:.3rem 2.2rem;padding:1.15rem 0}
-.linea h3{margin:0;font:800 1.25rem/1.15 Anybody,sans-serif;font-stretch:100%}
-.linea .cuando{font-weight:600;color:var(--oro);font-variant-numeric:tabular-nums}
-.linea .prestada .cuando{color:var(--celeste)}
-.regla{height:14px;background:var(--marino);position:relative;margin:.35rem 0 .7rem;border-radius:2px}
-.regla i{position:absolute;inset:0 auto 0 var(--x);width:max(4px,var(--w));background:var(--oro);border-radius:2px}
-.prestada .regla i{background:var(--celeste)}
-.linea p{max-width:42em}
-.linea .record{color:var(--hielo);font-size:.95rem;margin-top:.3rem;font-variant-numeric:tabular-nums}
-
-/* La obra */
-.obra{background:var(--marino);padding:clamp(3rem,7vw,5.5rem) 0}
-.momentos{display:grid;grid-template-columns:repeat(12,1fr);gap:2.6rem 1.8rem;margin-top:2.6rem;align-items:start}
-.momentos figure{margin:0;grid-column:span 5}
-.momentos .ancha{grid-column:span 7}
-.momentos .alta{grid-column:2/span 4}
-.momentos figure:nth-child(3){grid-column:1/span 7}
-.momentos .alta{grid-column:span 5}
-.momentos figure:nth-child(5){grid-column:4/span 9}
-.momentos img{width:100%;height:auto;display:block;border-radius:3px}
-.momentos figcaption{margin-top:.8rem;max-width:36em}
-.momentos figcaption b{display:block;font:800 1.2rem/1.2 Anybody,sans-serif;font-stretch:100%;color:var(--oro);margin-bottom:.2rem}
 
 footer{padding:2.6rem 0 3rem;font-size:.95rem}
 footer p,footer details{max-width:46em;margin-top:.9rem}
 footer .gracias{font-size:1.1rem;margin-top:0}
 footer summary{cursor:pointer;font-weight:600;padding:.4rem 0}
 footer ul{padding-left:1.2rem;margin:.4rem 0}
-
-@media (max-width:560px){.otros li{grid-template-columns:1fr}.hoy .ancho{grid-template-columns:1fr}.hoy canvas{max-width:200px}}
-@media (max-width:860px){
-  .mapa{display:flex;flex-direction:column;min-height:0;padding-top:1.3rem}
-  .mapa-texto{align-self:stretch}
-  .estadio{width:calc(100% + 1.4rem);margin:1rem -.7rem 0;order:2}
-  .ficha{align-self:stretch;order:3;margin-top:.6rem}
-  .clave{margin-top:1rem}
-  .filtros label{flex:1 1 8rem}
-  .filtros select{width:100%;max-width:none}
-  .dec{grid-template-columns:2.9rem 1fr;gap:.1rem .7rem}
-  .dec span{grid-column:2}
-  .barra{height:1.5rem}
-  .hitos{grid-template-columns:1fr}
-  .linea li{grid-template-columns:1fr}
-  .momentos{display:block}
-  .momentos figure{margin-bottom:2.2rem}
-}
