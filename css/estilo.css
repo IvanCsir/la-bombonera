@@ -19,16 +19,16 @@ a{color:inherit;text-underline-offset:.18em}
 .entrar{display:inline-block;margin-top:1.4rem;background:var(--oro);color:var(--marino);font-weight:700;font-size:1.1rem;text-decoration:none;border-radius:4px;padding:.85rem 1.4rem}
 .entrar:hover{background:#ffd65c}
 
-footer{padding:2.6rem 0 3rem;font-size:.95rem}
-footer p,footer details{max-width:46em;margin-top:.9rem}
-footer .gracias{font-size:1.1rem;margin-top:0}
-footer summary{cursor:pointer;font-weight:600;padding:.4rem 0}
-footer ul{padding-left:1.2rem;margin:.4rem 0}
+/* El pie: una línea y los enlaces. Los textos largos van en privacidad.html y creditos.html */
+footer{padding:2.2rem 0 max(2.2rem,env(safe-area-inset-bottom));font-size:.95rem}
+footer p{max-width:46em}
+.ranking footer p{margin-top:.9rem}
+footer nav{display:flex;flex-wrap:wrap;gap:0 1.6rem;margin-top:.5rem}
+footer nav a{padding:.5rem 0;font-weight:600}
 
 /* En el celular los títulos van menos anchos: entran más palabras por renglón y se cortan mejor */
 @media (max-width:560px){
   h1,h2{font-stretch:106%;line-height:1;letter-spacing:-.015em}
   .bajada{line-height:1.5}
-  footer{font-size:1rem}
-  footer summary{padding:.7rem 0}
+  footer nav a{padding:.6rem 0}
 }
