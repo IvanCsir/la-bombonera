@@ -1,7 +1,6 @@
-// Las láminas de las paredes: jugadores genéricos en dos tintas, afiches y cuadros con camisetas.
+// Las láminas de las paredes: jugadores genéricos en dos tintas y afiches.
 // Todo dibujado acá: no son el retrato de nadie ni copian una foto.
 import { azar, lienzo } from './planta.js';
-import { remeraEn } from './obra.js';
 
 // Una figura de pie en (x, y), de alto h. tintas: [oscura, media, clara]
 export function jugador(c, x, y, h, pose, [osc, med, cla], dir = 1) {
@@ -37,11 +36,4 @@ export const afiche = (n, alreves) => lienzo(384, 1400, (c, w, h) => {
   const [a, b] = alreves ? ['#141824', '#e2ac22'] : ['#e2ac22', '#141824']; c.fillStyle = a; c.fillRect(0, 0, w, h);
   for (let j = 0; j < 90; j++) for (let i = 0; i < 24; i++) { const r = 7.5 * Math.abs(Math.sin(j * .08 + n) * Math.cos(i * .17 + n * 2)); if (r > 1) { c.fillStyle = b; c.globalAlpha = .55; c.beginPath(); c.arc((i + j % 2 * .5) * 16, j * 16, r, 0, 7); c.fill(); } } c.globalAlpha = 1;
   const t = alreves ? ['#c9931a', '#e8c25a', '#f6e6b8'] : ['#141824', '#1c3f9c', '#f3dfa8']; ['festeja', 'corre', 'saluda'].forEach((p, i) => jugador(c, w * (.42 + (i + n) % 2 * .16), h * (.36 + i * .32), h * .3, p, t, i % 2 ? -1 : 1)); grano(c, w, h, 3000);
-});
-// Cuadro con marco dorado y camisetas adentro
-export const cuadro = (w, h, n, oval, desde = 0) => lienzo(w, h, c => {
-  const forma = m => { c.beginPath(); if (oval) c.ellipse(w / 2, h / 2, w / 2 - m, h / 2 - m, 0, 0, 7); else c.rect(m, m, w - 2 * m, h - 2 * m); }, M = Math.min(w, h) * .075;
-  c.clearRect(0, 0, w, h); const g = c.createLinearGradient(0, 0, w, h); for (const [k, v] of [[0, '#e7c777'], [.3, '#8d6426'], [.55, '#d9b05a'], [.8, '#6f4c1a'], [1, '#c99c46']]) g.addColorStop(k, v); c.fillStyle = g; forma(0); c.fill(); c.strokeStyle = 'rgba(50,30,5,.7)'; c.lineWidth = 3; forma(M * .5); c.stroke();
-  c.fillStyle = '#e9e3d2'; forma(M); c.fill(); c.save(); c.clip(); c.fillStyle = '#d5cbb2'; c.fillRect(0, h * .5, w, h * .5);
-  const paso = (w - 2 * M) / n * (oval ? .78 : 1), desvio = (w - paso * n) / 2; for (let i = 0; i < n; i++) remeraEn(c, desvio + paso * (i + .5), h * .5 - Math.min(paso * .95, h * .72) * .56, Math.min(paso * .95, h * .72), desde + i); c.restore(); c.strokeStyle = 'rgba(30,18,4,.55)'; c.lineWidth = 5; forma(M); c.stroke();
 });

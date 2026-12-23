@@ -1,10 +1,13 @@
-// Lo que se abre a la calle desde el paseo: el museo (galería, copas y auditorio) y la canchita sintética bajo la tribuna.
-// Hecho mirando un recorrido filmado; la distribución, los cuadros y los afiches son propios.
+// Lo que se abre a la calle desde el paseo: el museo (cuadros, copas, pasillo, camisetas campeonas y auditorio) y la canchita
+// sintética bajo la tribuna. Hecho mirando recorridos filmados; la distribución, las pantallas y los afiches son propios.
 import * as THREE from 'three';
 import { azar, enU, lienzo } from './planta.js';
-import { S, AZUL, BRONCE, DORADO, LUGARES, ORO, PLATA, anotar, uCanchita, uMuseo, vitrina } from './adentro.js';
-import { Ambiente, COPA, COPA_BASE, MUEBLES, MUNDO, figura, it, lado, mirando, pieza, rotulo, shield } from './interior.js';
-import { afiche, cuadro } from './laminas.js';
+import { S, LUGARES, ORO, anotar, uCanchita, uMuseo } from './adentro.js';
+import { Ambiente, MUEBLES, MUNDO, cil, hueso, it, lado, mirando, pieza, rotulo, shield } from './interior.js';
+import { ponerEstatua } from './estatuas.js';
+import { afiche } from './laminas.js';
+import { brillo, hinchada, mosaico, palmares, parada, paños, plato, ponerCopa, tira } from './copas.js';
+import { Salon, colgar, vestir } from './ropero.js';
 
 const Z0 = 60.45;
 // Un paño suelto con su dibujo, entre cuatro puntos del estadio en sentido antihorario
@@ -17,40 +20,110 @@ function pasaje(a, [ua, ub], h, piso, color) {
 const xs = u => { const l = u.map(v => enU(v, 20).x); return [Math.min(...l), Math.max(...l)]; };
 const lecho = '#14161f';
 
-// ---------- La galería: camisetas enmarcadas y la gran esfera ----------
-const G = [4, 19.8], GZ = 68.6, E = [20, 33.2], FIN = 74.6, [m0, m1] = xs(uMuseo);
+const G = [4, 19.8], GZ = 68.6, E = [20, 33.2], FIN = 74.6, [m0, m1] = xs(uMuseo), O = [-12.7, 3.8], AMARILLO = '#eab024', COBALTO = '#14307c';
+const pórtico = (a, l, [p, q], h, capa, color) => { // el umbral entre dos salas pegadas
+  const o = a.obra.en(MUNDO), z = l[0] === 'z', [v, w] = l === 'z' ? [GZ, GZ + .2] : l === 'x' ? [O[1], G[0]] : [G[1], E[0]], c = (s, t, y) => z ? [s, y, t] : [t, y, s]; o.cuad(capa, c(p, w, S - .003), c(q, w, S - .003), c(q, v, S - .003), c(p, v, S - .003), color);
+};
+const ficha = (titulo, renglones) => lienzo(660, 330, (c, w, h) => { c.fillStyle = '#f1ede2'; c.fillRect(0, 0, w, h); c.fillStyle = '#17398a'; c.fillRect(0, 0, w, 74); c.fillStyle = ORO; c.fillRect(0, 74, w, 8); c.fillStyle = '#fff'; c.font = "800 38px Anybody,'Arial Black',sans-serif"; c.fillText(titulo, 28, 52, w - 56); c.fillStyle = '#20263a'; c.font = "500 33px 'Instrument Sans',sans-serif"; renglones.forEach((r, i) => c.fillText(r, 28, 136 + i * 46, w - 56)); });
+for (let i = 0; i < 9; i++) azar(); // la suerte es una sola para todo el modelo: con estas nueve, el barrio queda como estaba
+let salon; const maniquies = [];
+// El torso negro de vidriera, con lo más alto del hombro en y = 0
+const MANIQUI = pieza([[new THREE.LatheGeometry([[0, -.7], [.14, -.7], [.155, -.62], [.14, -.42], [.165, -.2], [.155, -.09], [.09, -.03], [.056, .02], [.052, .1], [.03, .118], [0, .12]].map(([x, y]) => new THREE.Vector2(x, y)), 28).scale(1, 1, .5), '#0d0e11'], ...[-1, 1].map(s => [hueso([s * .13, -.075, 0], [s * .275, -.215, 0], .05, .045, 14), '#0d0e11']), [cil(.018, .018, .3, 0, -.84, 0, 10), '#3a3d43'], [cil(.13, .14, .02, 0, -.98, 0, 28), '#17181c']]);
+const torso = (a, id, x, y, z, giro) => { maniquies.push({ a, id, x, y, z, giro }); return it(MUNDO, x, y, z, giro); };
+
+// ---------- La galería: la pared de cuadros hasta el techo ----------
 {
-  const a = new Ambiente('Museo', { arriba: '#3c3f52', abajo: '#4a3725', fuerza: .34 }), H = 5.4, o = a.obra, C = '#17398a';
-  a.cuarto(MUNDO, { x: G, z: [Z0, GZ], y: [S, H], piso: ['parquet', '#8d745a'], techo: ['mate', lecho], muros: { todos: [[S, .16, 'liso', '#101218'], [.16, H, 'muro', C]] }, vanos: { z0: [[m0, m1, 3.2 - S]], z1: [[5.2, 8.4, 2.9]], x1: [[63.4, 66.6, 2.9]] } });
-  pasaje(a, uMuseo, 3.2, '#8d745a', '#1b2a55');
-  // los cuadros, de varios tamaños, con su luz
-  const T = [cuadro(420, 420, 1, false, 0), cuadro(420, 480, 1, true, 1), cuadro(900, 420, 3, false, 0), cuadro(420, 480, 1, false, 2), cuadro(520, 520, 2, true, 3), cuadro(760, 420, 2, false, 1)];
-  const colgar = (l, c, y, w, h, i) => a.enMuro(l, c, w, y - h / 2, y + h / 2, T[i], { z: .06, emite: .1, rugoso: .3 });
-  for (const [c, y, w, h, i] of [[9.6, 1.55, 1, 1, 0], [9.6, 2.85, 1.05, 1.2, 1], [9.7, 4.2, 1.2, 1.2, 3], [11.2, 1.75, 1.35, 1.35, 4], [11.35, 3.35, 1.5, 1.6, 1], [13.6, 1.5, 2.4, 1.12, 2], [13.7, 2.85, 2.5, 1.2, 5], [13.5, 4.25, 2.7, 1.25, 2], [15.75, 1.6, 1.05, 1.2, 3], [15.8, 3, 1.1, 1.25, 1], [16, 4.35, 1.1, 1.1, 0], [17.7, 1.75, 1.9, 1.05, 5], [17.8, 3.1, 1.35, 1.35, 4], [18.1, 4.4, 1.9, .9, 2], [6.8, 4, 2.4, 1.2, 2], [4.6, 4, .95, 1.1, 1]]) colgar('z1', c, y, w, h, i);
-  for (const [c, y, w, h, i] of [[61.6, 1.7, 1.1, 1.2, 3], [61.6, 3.3, 1.2, 1.35, 1], [63.4, 1.75, 1.6, 1.2, 5], [63.5, 3.3, 2, 1, 2], [65.4, 1.65, 1.15, 1.15, 0], [65.5, 3.2, 1.35, 1.35, 4], [67.3, 1.9, 1.3, 1.5, 1], [67.3, 3.6, 1.5, .9, 5]]) colgar('x0', c, y, w, h, i);
-  for (const [x0, x1] of [[9.2, 11.8], [12.4, 15], [15.6, 18.6], [5, 8]]) a.luz(MUNDO, [x0, H - .35, GZ - 1.3], [x1, H - .35, GZ - 1.3], 4.6, '#ffdca4', { ver: .05 }); a.luz(MUNDO, [G[0] + 1.3, H - .35, 61.5], [G[0] + 1.3, H - .35, 67.5], 5, '#ffdca4', { ver: .05 });
-  a.luz(MUNDO, [16.4, H - .3, 62], [18.2, H - .3, 62], 3, '#ffe2b4', { ver: .05 });
-  // la esfera, con sus juntas, y la baranda en arco con los atriles
-  const cx = 9.4, cz = 63.6, R = 1.95; a.poner(new THREE.SphereGeometry(R, 40, 28), [{ x: cx, y: R + .35, z: cz }], { color: '#c3cad9', rugoso: .38 }); a.poner(new THREE.TorusGeometry(R + .004, .014, 5, 60), [0, 1, 2, 3].map(i => ({ x: cx, y: R + .35, z: cz, giro: i * Math.PI / 4 })), { color: '#59627a' }); a.poner(new THREE.TorusGeometry(R + .004, .014, 5, 60).rotateX(Math.PI / 2), [{ x: cx, y: R + .35, z: cz }], { color: '#59627a' }); a.poner(new THREE.CylinderGeometry(1.1, 1.3, .5, 32), [{ x: cx, y: .25 + S, z: cz }], { color: '#1b1e27' });
-  const arco = (r, g) => [cx + Math.sin(g) * r, cz + Math.cos(g) * r], P = []; for (let i = 0; i <= 14; i++) { const g = -.9 + i * .17, [x, z] = arco(2.9, g); P.push([x, S + .95, z]); if (i % 2 === 0) a.caño(MUNDO, [[x, S, z], [x, S + .95, z]], .025); } a.caño(MUNDO, P, .03).caño(MUNDO, P.map(([x, y, z]) => [x, y - .45, z]), .014);
-  const ficha = lienzo(512, 256, (c, w, h) => { c.fillStyle = '#f1ede2'; c.fillRect(0, 0, w, h); c.fillStyle = '#17398a'; c.fillRect(0, 0, w, 44); c.fillStyle = ORO; c.fillRect(0, 44, w, 8); for (let j = 0; j < 9; j++) { c.fillStyle = 'rgba(30,34,50,.6)'; c.fillRect(200, 76 + j * 18, 180 + azar() * 110, 6); } c.fillStyle = '#8b95a8'; c.fillRect(24, 76, 150, 150); c.fillStyle = '#17398a'; c.fillRect(62, 104, 74, 122); c.fillStyle = ORO; c.fillRect(62, 140, 74, 26); });
-  for (let i = 0; i < 6; i++) { const g = -.75 + i * .42, F = mirando(...arco(3.02, g), Math.sin(g), Math.cos(g)), q = (x, y, z) => { const x1 = F.x + F.tx * x + F.nx * z, z1 = F.z + F.tz * x + F.nz * z; return [x1, y, z1]; }; tela(a, [q(-.52, S + .92, .34), q(.52, S + .92, .34), q(.52, S + 1.16, -.12), q(-.52, S + 1.16, -.12)], ficha, { emite: .2, rugoso: .35 }); }
-  LUGARES.museo = [MUNDO, [17.6, S + 1.66, 62.2], [10.6, 2.2, 67.6], 'Museo', 'Camisetas de todas las épocas, a un paso del paseo'];
+  const a = new Ambiente('Museo', { arriba: '#3c3f52', abajo: '#4a3725', fuerza: .34 }), H = 5.4, C = '#15317f';
+  a.cuarto(MUNDO, { x: G, z: [Z0, GZ], y: [S, H], piso: ['parquet', '#8d745a'], techo: ['mate', lecho], muros: { todos: [[S, .16, 'liso', '#101218'], [.16, H, 'muro', C]] }, vanos: { z0: [[m0, m1, 3.2 - S]], z1: [[5.2, 8.4, 2.9]], x1: [[63.4, 66.6, 2.9]], x0: [[65.3, 68, 2.9]] } });
+  pasaje(a, uMuseo, 3.2, '#8d745a', '#1b2a55'); pórtico(a, 'x', [65.3, 68], 2.9, 'parquet', '#8d745a');
+  salon = new Salon(a); const cuelga = (l, s, lista) => { const F = a.muro(l); for (const [c, y, w, h, n, e, oval] of lista) salon.cuadro(F, s * c, y, w, h, n, e, oval); };
+  cuelga('z1', -1, [
+    [9.55, 1.5, 1.42, 1.8, 1, 'oro', 1], [9.55, 3.03, 1.5, 1.1, 2, 'caoba'], [9.55, 4.4, 1.15, 1.45, 1, 'oro', 1],
+    [11.75, 1.12, 2.7, 1.02, 3, 'negro'], [11.08, 2.5, 1.25, 1.55, 1, 'oro', 1], [12.45, 2.5, 1.2, 1.48, 1, 'oro'], [11.75, 4.18, 2.6, 1.6, 2, 'oro', 1],
+    [14.6, 1.62, 2.7, 2.05, 2, 'oro', 1], [13.98, 3.4, 1.15, 1.3, 1, 'caoba'], [15.25, 3.4, 1.18, 1.3, 1, 'oro'], [14.6, 4.62, 2.5, .98, 3, 'negro'],
+    [17.85, 1.05, 3.5, .98, 5, 'caoba'], [16.72, 2.38, 1.1, 1.42, 1, 'oro', 1], [17.88, 2.38, 1.08, 1.36, 1, 'negro'], [19.03, 2.38, 1.1, 1.42, 1, 'oro', 1], [16.98, 3.92, 1.7, 1.35, 2, 'oro'], [18.75, 3.92, 1.65, 1.4, 2, 'oro', 1],
+    [6, 4.12, 1.3, 1.62, 1, 'oro', 1], [7.55, 4.12, 1.55, 1.55, 1, 'oro']]);
+  cuelga('x1', 1, [[61.92, 1.15, 2.6, 1.05, 3, 'oro'], [61.28, 2.6, 1.15, 1.5, 1, 'oro', 1], [62.55, 2.6, 1.15, 1.42, 1, 'caoba'], [61.92, 4.2, 2.3, 1.4, 2, 'oro', 1], [67.6, 1.6, 1.5, 1.95, 1, 'oro', 1], [67.6, 3.3, 1.6, 1.12, 2, 'negro'], [67.6, 4.55, 1.2, 1.1, 1, 'oro'], [65, 4.1, 2.8, 1.35, 3, 'oro']]);
+  cuelga('z0', 1, [[9.5, 1.55, 1.5, 1.95, 1, 'oro', 1], [9.5, 3.35, 1.55, 1.3, 1, 'caoba'], [11.75, 1.15, 2.65, 1.05, 3, 'oro'], [11.1, 2.62, 1.2, 1.48, 1, 'negro'], [12.45, 2.62, 1.2, 1.55, 1, 'oro', 1], [11.75, 4.2, 2.6, 1.3, 3, 'oro'], [14.15, 1.55, 1.4, 1.75, 1, 'oro'], [14.15, 3.5, 1.5, 1.8, 1, 'oro', 1]]); salon.cerrar();
+  // las luces de los cuadros, con sus artefactos
+  const foco = []; for (const [x0, x1] of [[9, 11.4], [12.2, 14.6], [15.4, 17], [17.8, 19.2], [5.4, 8]]) { a.luz(MUNDO, [x0, H - .3, GZ - 1.9], [x1, H - .3, GZ - 1.9], 5.2, '#ffdca4', { ver: 0 }); for (const x of [x0, (x0 + x1) / 2, x1]) foco.push(it(MUNDO, x, H - .3, GZ - 1.9)); }
+  for (const [x, z0, z1] of [[17.9, 61, 62.8], [17.9, 66.6, 67.9]]) { a.luz(MUNDO, [x, H - .3, z0], [x, H - .3, z1], 3.6, '#ffdca4', { ver: 0 }); for (const z of [z0, z1]) foco.push(it(MUNDO, x, H - .3, z, -Math.PI / 2)); }
+  for (const [x0, x1] of [[9.2, 11.6], [12.2, 14.4]]) { a.luz(MUNDO, [x0, H - .3, 62.4], [x1, H - .3, 62.4], 3.8, '#ffdca4', { ver: 0 }); for (const x of [x0, x1]) foco.push(it(MUNDO, x, H - .3, 62.4, Math.PI)); }
+  a.poner(new THREE.CylinderGeometry(.06, .075, .2, 14).rotateX(-.5), foco, { color: '#0d0e12', rugoso: .35 }); a.poner(new THREE.CircleGeometry(.055, 14).rotateX(Math.PI / 2 - .5).translate(0, -.095, .05), foco, { color: '#ffe9c4', emite: 5 }); for (const z of [GZ - 1.9, 62.4]) a.caño(MUNDO, [[5, H - .16, z], [19.4, H - .16, z]], .02);
+  a.luz(MUNDO, [6.8, H - .4, 64.4], [6.8, H - .4, 64.6], 2.6, '#ffe2b4', { ver: 0 });
+  // la columna y la viga amarillas, y la gran esfera en su rincón
+  a.poner(new THREE.CylinderGeometry(.36, .36, H - S, 32), [it(MUNDO, 4.62, (H + S) / 2, 64.82)], { color: AMARILLO, rugoso: .35 }).userData.choca = true; a.cajaEn('x0', 64.9, 68.55, 2.98, 3.5, 0, .55, 'liso', AMARILLO);
+  const cx = 5.95, cz = 62.35, R = 1.72; a.poner(new THREE.SphereGeometry(R, 40, 28), [{ x: cx, y: R + .35, z: cz }], { color: '#c3cad9', rugoso: .38 }).userData.choca = true; a.poner(new THREE.TorusGeometry(R + .004, .014, 5, 60), [0, 1, 2, 3].map(i => ({ x: cx, y: R + .35, z: cz, giro: i * Math.PI / 4 })), { color: '#59627a' }); a.poner(new THREE.TorusGeometry(R + .004, .014, 5, 60).rotateX(Math.PI / 2), [{ x: cx, y: R + .35, z: cz }], { color: '#59627a' }); a.poner(new THREE.CylinderGeometry(1, 1.2, .5, 32), [{ x: cx, y: .25 + S, z: cz }], { color: '#1b1e27' });
+  LUGARES.museo = [MUNDO, [17.3, S + 1.66, 62], [10.4, 2.3, 68], 'Museo', 'Camisetas de todas las épocas, a un paso del paseo'];
   anotar(a);
 }
 
-// ---------- Las copas, casi a oscuras ----------
+// ---------- Las copas: vitrinas altas, pantallas y nichos azules ----------
 {
-  const a = new Ambiente('Sala de las copas', { arriba: '#1d2740', abajo: '#141a2c', fuerza: .3 }), H = 3.6, N = '#0d1120', z = [GZ + .2, FIN];
-  a.cuarto(MUNDO, { x: G, z, y: [S, H], piso: ['piso', '#343a4c'], techo: ['mate', '#0a0c13'], muros: { todos: [[S, H, 'muro', N]] }, vanos: { z0: [[5.2, 8.4, 2.9]], x1: [[70.4, 73, 2.9]] } }); a.obra.en(MUNDO).cuad('piso', [5.2, S - .003, z[0]], [8.4, S - .003, z[0]], [8.4, S - .003, GZ], [5.2, S - .003, GZ], '#343a4c');
-  const cinta = (l, c, w, texto) => a.enMuro(l, c, w, 1.9, 2.2, rotulo(texto, { w: 4096, h: 4096 * .3 / w, color: '#dfe9ff', fondo: '#070b1a', ancho: .98 }), { z: .05, emite: 2.2 });
-  cinta('z1', 11.9, 15.2, 'COPA LIBERTADORES 1977 · 1978 · 2000 · 2001 · 2003 · 2007     COPA INTERCONTINENTAL 1977 · 2000 · 2003'); cinta('x0', 71.7, 5.2, 'LA MITAD MÁS UNO');
-  const l = { pie: [], oro: [], plata: [], base: [] }, disco = []; [6.6, 8.7, 10.8, 12.9, 15, 17.1].forEach((x, i) => {
-    const q = 72.1 + (i % 2 ? .35 : -.35); a.obra.en(MUNDO).bloque('liso', x - .42, x + .42, S, .98, q - .42, q + .42, '#0b0d14'); a.obra.caja('led', x - .36, x + .36, .98, 1, q - .36, q + .36, '#7ea4ff'); vitrina(a, MUNDO, x, q, 1, .84, 1.35); disco.push(x); l.base.push(it(MUNDO, x, 1, q)); l[i % 2 ? 'oro' : 'plata'].push(it(MUNDO, x, 1.14, q, 0, { sx: 1.15, sy: 1.1, sz: 1.15 })); a.luz(MUNDO, [x - .25, 1.06, q - .55], [x + .25, 1.06, q - .55], .75, '#a9c2ff', { ver: 0, tam: .12 }); a.luz(MUNDO, [x, 2.26, q], [x + .02, 2.26, q], .8, '#ffe6c0', { ver: 0, tam: .1 });
-  });
-  a.poner(COPA_BASE, l.base, { color: '#17120d' }); a.poner(COPA, l.oro, DORADO); a.poner(COPA, l.plata, PLATA); a.luz(MUNDO, [5, 2.05, FIN - .5], [18.8, 2.05, FIN - .5], 1.3, '#9db8ff', { ver: 0, tam: .3 });
-  LUGARES.copas = [MUNDO, [6.9, S + 1.6, 69.5], [13.4, 1.2, 73.2], 'Sala de las copas', 'Seis Libertadores y tres Intercontinentales'];
+  const a = new Ambiente('Sala de las copas', { arriba: '#1d2740', abajo: '#141a2c', fuerza: .32, vidrio: ['#7f9db8', .03] }), H = 4.3, N = '#0b0f1d', o = a.obra, z = [Z0, GZ];
+  a.cuarto(MUNDO, { x: O, z, y: [S, H], piso: ['piso', COBALTO], techo: ['mate', '#07090f'], muros: { todos: [[S, .14, 'liso', AMARILLO], [.14, H, 'muro', N]] }, vanos: { x1: [[65.3, 68, 2.9]], z1: [[-11.2, -8.2, 2.9]] }, sin: ['x0'] }); pórtico(a, 'z', [-11.2, -8.2], 2.9, 'piso', COBALTO);
+  o.en(MUNDO); for (const [x0, x1, z0, z1] of [[O[0], O[1], 64.1, 64.42], [O[0], O[1], 64.62, 64.72], [-7.6, -7.4, 64.72, GZ], [O[0], O[1], 61.5, 61.6]]) o.cuad('piso', [x0, S + .004, z1], [x1, S + .004, z1], [x1, S + .004, z0], [x0, S + .004, z0], AMARILLO);
+  // la tira de pantallas de lado a lado
+  a.cajaEn('z0', -12.3, 3.3, 2.32, 3.42, 0, .1, 'liso', '#05060a'); a.enMuro('z0', -4.5, 15.4, 2.36, 3.38, tira(), { z: .11, emite: 1.25, rugoso: .25 }); a.luz(MUNDO, [-11.5, 2.86, Z0 + .35], [2.6, 2.86, Z0 + .35], 2.6, '#7fa6ff', { ver: 0, tam: .6 }); a.cajaEn('z0', -12.3, 3.3, 2.16, 2.18, 0, .04, 'led', '#4f84ff');
+  // cinco vitrinas que se afinan hacia arriba, con la capucha inclinada y su panel de luz
+  const Y = .98, ALTO = 1.62, r0 = .47, r1 = .36;
+  for (const [i, [copa, nombre, anios, e]] of [['torneo', 'TORNEOS LOCALES', 'APERTURA 1992 · 1998 · 2000 · 2003 · 2005 · 2008 · 2011', 1.35], ['recopa', 'RECOPA SUDAMERICANA', '1990 · 2005 · 2006 · 2008', 1.18], ['libertadores', 'COPA LIBERTADORES', '1977 · 1978 · 2000 · 2001 · 2003 · 2007', 1.12], ['intercontinental', 'COPA INTERCONTINENTAL', '1977 · 2000 · 2003', 1.25], ['sudamericana', 'COPA SUDAMERICANA', '2004 · 2005', 1.15]].entries()) {
+    const x = -9.9 + i * 2.7, q = 62.75, p = (r, y, s, t) => [x + s * r, y, q + t * r], L = [[-1, 1, 1, 1], [1, 1, 1, -1], [1, -1, -1, -1], [-1, -1, -1, 1]], T = Y + ALTO; o.en(MUNDO).bloque('liso', x - .5, x + .5, S, Y, q - .5, q + .5, '#08090d'); o.caja('led', x - .4, x + .4, Y, Y + .012, q - .4, q + .4, '#dfe8ff'); o.caja('liso', x - .36, x + .36, Y, Y + .05, q - .36, q + .36, '#0b0c10');
+    for (const [s, t, u, v] of L) { o.cuad('cristal', p(r0, Y, s, t), p(r0, Y, u, v), p(r1, T, u, v), p(r1, T, s, t), '#ffffff'); o.cuad('liso', p(r1 + .01, T, s, t), p(r1 + .01, T, u, v), p(r1 + .12, T + .3 + (v > 0 ? .1 : 0), u, v), p(r1 + .12, T + .3 + (t > 0 ? .1 : 0), s, t), '#08090d'); a.caño(MUNDO, [p(r0, Y, s, t), p(r1, T, s, t)], .007); }
+    const w = r1 + .12; o.cuad('liso', [x - w, T + .4, q + w], [x + w, T + .4, q + w], [x + w, T + .3, q - w], [x - w, T + .3, q - w], '#08090d'); o.cuad('led', [x - r1 * .82, T - .004, q - r1 * .82], [x + r1 * .82, T - .004, q - r1 * .82], [x + r1 * .82, T - .004, q + r1 * .82], [x - r1 * .82, T - .004, q + r1 * .82], '#fff6e4'); o.cuad('liso', [x - r1, T, q - r1], [x + r1, T, q - r1], [x + r1, T, q + r1], [x - r1, T, q + r1], '#08090d');
+    a.luz(MUNDO, [x - .16, T - .08, q + .26], [x + .16, T - .08, q + .26], 3, '#fff0d8', { ver: 0, tam: .12 }); ponerCopa(a, copa, [it(MUNDO, x, Y + .05, q, i, { sx: e, sy: e, sz: e })]);
+    const F = mirando(x, q + .5, 0, 1); a.cartel(F, -.46, .46, .6, .74, .006, rotulo(nombre, { w: 1024, h: 156, color: '#ffffff', fondo: '#08090d', ancho: .92 }), .9); a.cartel(F, -.46, .46, .47, .56, .006, rotulo(anios, { w: 1024, h: 100, color: ORO, fondo: '#08090d', ancho: .92, fuente: 700 }), .9);
+    tela(a, [[x - .43, Y + .12, q + .462], [x - .3, Y + .12, q + .462], [x - .235, Y + 1.5, q + .37], [x - .36, Y + 1.5, q + .37]], parada(nombre), { emite: .8, pasa: true });
+  }
+  // los nichos de la pared del fondo
+  const F = a.muro('x0'), azul = brillo(), nichos = [[61.35, 62.95, .92, 2.5], [63.55, 66.35, .98, 2.05], [66.75, 68.3, .92, 2.5]]; o.en(F).pared('liso', -GZ, -Z0, S, H, '#080b16', nichos.map(([p, q, b, t]) => ({ x0: -q, x1: -p, b: [b, b], t: [t, t] })), .62);
+  for (const [p, q, b, t] of nichos) { a.cartel(F, -q, -p, b, t, -.61, azul, 1.15, .4); a.luz(F, [-q + .15, t - .06, -.12], [-p - .15, t - .06, -.12], 2.4, '#7ba6ff', { ver: .05, tam: .12 }); }
+  ponerCopa(a, 'sudamericana', [it(F, -62.15, .92, -.3, .4, { sx: 1.25, sy: 1.25, sz: 1.25 })]); ponerCopa(a, 'torneo', [0, 1, 2, 3, 4].map(i => it(F, -65.95 + i * .5, .98, -.3, 0, { sx: 1.08, sy: 1.12, sz: 1.08 }))); ponerCopa(a, 'libertadores', [it(F, -67.85, .92, -.32, .3, { sx: 1.18, sy: 1.18, sz: 1.18 })]); a.cartel(F, -67.42, -66.86, 1.05, 1.61, -.56, plato(), .25, .3);
+  for (const [c, w, texto] of [[62.15, 1.2, 'SUDAMERICANA 2005'], [64.95, 2.2, 'APERTURA 2000 · 2003 · 2005 · 2008 · 2011'], [67.52, 1.2, 'LIBERTADORES 2007']]) a.cartel(F, -c - w / 2, -c + w / 2, .7, .8, .01, rotulo(texto, { w: Math.round(1000 * w), h: 84, color: '#dfe9ff', ancho: .98 }), 1.4);
+  // enfrente, el palmarés y las fichas
+  a.enMuro('z1', -4.9, 4.1, .75, 2.55, palmares([['COPA LIBERTADORES', '1977 · 1978 · 2000 · 2001 · 2003 · 2007'], ['INTERCONTINENTAL', '1977 · 2000 · 2003'], ['RECOPA', '1990 · 2005 · 2006 · 2008'], ['SUDAMERICANA', '2004 · 2005'], ['SUPERCOPA', '1989']]), { z: .06, emite: .8, rugoso: .3 }); a.enMuro('z1', .1, 5, .75, 2.55, lienzo(1400, 504, (c, w, h) => hinchada(c, 0, 0, w, h, { semilla: 41, desde: .25, tam: .2, cintas: 8 })), { z: .06, emite: .65, rugoso: .35 });
+  a.luz(MUNDO, [-6.5, 3.2, 67.3], [2.4, 3.2, 67.3], 2.2, '#c6d6ff', { ver: 0, tam: .5 }); a.luz(MUNDO, [-11, H - .12, 65.4], [2.5, H - .12, 65.4], 3.4, '#5b8cff', { ver: .05, tam: .8 });
+  LUGARES.copas = [MUNDO, [.9, S + 1.64, 66.6], [-7, 1.15, 62.2], 'Sala de las copas', 'Seis Libertadores y tres Intercontinentales'];
   anotar(a);
+}
+
+// ---------- El pasillo negro: la pared de pantallas y las vitrinas redondas ----------
+{
+  const a = new Ambiente('Pasillo de la historia', { arriba: '#1a2342', abajo: '#10131f', fuerza: .3 }), H = 3.8, N = '#07080d', o = a.obra, z = [GZ + .2, FIN];
+  a.cuarto(MUNDO, { x: O, z, y: [S, H], piso: ['piso', '#23262f'], techo: ['mate', '#050609'], muros: { todos: [[S, H, 'muro', N]] }, vanos: { z0: [[-11.2, -8.2, 2.9]], x1: [[70.4, 73, 2.9]] } }); pórtico(a, 'x', [70.4, 73], 2.9, 'piso', '#23262f');
+  a.cajaEn('z1', -12.1, 3.2, .35, 3.35, 0, .12, 'liso', '#030407'); a.enMuro('z1', -4.45, 15.1, .4, 3.3, mosaico(), { z: .13, emite: 1.15, rugoso: .2 }); a.luz(MUNDO, [-11, 1.9, FIN - .5], [2.2, 1.9, FIN - .5], 2.8, '#4d80ff', { ver: 0, tam: .7 });
+  a.enMuro('x0', 71.7, 5.4, S + .1, H - .15, brillo('#4b86ff', '#03113f', 512, 360), { z: .04, emite: 1.3, rugoso: .4 }); a.enMuro('x0', 71.7, 2.2, .95, 3.05, shield, { z: .08, emite: .9 }); a.luz(MUNDO, [O[0] + .5, 1.9, 69.8], [O[0] + .5, 1.9, 73.6], 2.4, '#4d80ff', { ver: 0, tam: .6 });
+  a.luz(MUNDO, [-11.8, H - .08, 73.4], [3, H - .08, 73.4], 1.6, '#3f74ff', { ver: .05, tam: .5 }); a.luz(MUNDO, [-7.6, H - .08, 70.75], [3, H - .08, 70.75], 1.7, '#ff9a3d', { ver: .05, tam: .5 });
+  const vidrio = new THREE.MeshBasicMaterial({ color: '#7f9db8', transparent: true, opacity: .03, side: THREE.DoubleSide, depthWrite: false }), X = [-6.6, -3.7, -.8, 2.1], q = 69.72, B = .9;
+  a.poner(cil(.6, .64, B - S, 0, (B + S) / 2, 0, 40), X.map(x => it(MUNDO, x, 0, q)), { color: '#0a0b10', rugoso: .2 }).userData.choca = true; a.poner(cil(.64, .6, .3, 0, 2.6, 0, 40), X.map(x => it(MUNDO, x, 0, q)), { color: '#0a0b10', rugoso: .2 }); a.poner(new THREE.TorusGeometry(.6, .012, 8, 48).rotateX(Math.PI / 2), X.flatMap(x => [it(MUNDO, x, B, q), it(MUNDO, x, 2.45, q)]), { color: '#e8c070', emite: 1.6 });
+  for (const x of X) { const g = new THREE.Mesh(new THREE.CylinderGeometry(.59, .59, 1.55, 40, 1, true).translate(x, B + .775, q), vidrio); g.userData.pasa = true; g.renderOrder = 5; a.grupo.add(g); a.luz(MUNDO, [x - .2, 2.38, q + .32], [x + .2, 2.38, q + .32], x === X[1] ? 1.5 : 2.8, '#ffdfae', { ver: 0, tam: .12 }); o.en(MUNDO).cuad('led', [x - .28, 2.44, q - .28], [x + .28, 2.44, q - .28], [x + .28, 2.44, q + .28], [x - .28, 2.44, q + .28], '#ffeccb'); }
+  ponerCopa(a, 'carro', [it(MUNDO, X[0], B, q, .9, { sx: 1.25, sy: 1.3, sz: 1.25 })]); a.poner(MANIQUI, [torso(a, 'titular-1922', X[1], B + .99, q, 0)]); ponerCopa(a, 'torneo', [it(MUNDO, X[2] - .2, B, q, .5, { sx: 1.35, sy: 1.45, sz: 1.35 }), it(MUNDO, X[2] + .27, B, q + .12, -.4, { sx: .8, sy: .85, sz: .8 })], { color: '#b98b35', rugoso: .34 });
+  o.en(MUNDO).bloque('liso', X[3] - .3, X[3] + .3, B, B + .35, q - .22, q + .22, '#12141b'); ponerCopa(a, 'botines', [it(MUNDO, X[3], B + .35, q, .5, { sx: 1.25, sy: 1.25, sz: 1.25 })]);
+  for (const [c, ...l] of [[-5.15, 'LOS TROFEOS VIEJOS', ['Un carro con dos caballos y dos', 'copas de asas, modelados a ojo', 'mirando los del museo.']], [-2.25, 'LA ROPA DE ANTES', ['La de 1922 a 1932: la época de', 'la gira por Europa de 1925 y del', 'primer campeonato profesional,', 'en 1931.']], [.65, 'LOS BOTINES', ['De cuero, con caña alta y', 'tapones clavados, como se usaron', 'durante medio siglo.']]]) a.enMuro('z0', c, 1.3, 1.15, 1.8, ficha(...l), { z: .05, emite: .7, rugoso: .35 });
+  LUGARES.historia = [MUNDO, [2.6, S + 1.64, 72.2], [-8, 1.55, 71.9], 'Pasillo de la historia', 'La pared de pantallas y los trofeos de los primeros años'];
+  anotar(a);
+}
+
+// ---------- Las camisetas campeonas, en sus maniquíes ----------
+{
+  const a = new Ambiente('Camisetas campeonas', { arriba: '#2b3350', abajo: '#1c2238', fuerza: .36 }), H = 3.6, o = a.obra, z = [GZ + .2, FIN], N = '#0b0d15';
+  a.cuarto(MUNDO, { x: G, z, y: [S, H], piso: ['piso', '#2a2e3a'], techo: ['mate', '#07080c'], muros: { todos: [[S, 1.02, 'liso', '#123496'], [1.02, 1.09, 'liso', AMARILLO], [1.09, H, 'muro', N]] }, vanos: { z0: [[5.2, 8.4, 2.9]], x1: [[70.4, 73, 2.9]], x0: [[70.4, 73, 2.9]] } }); pórtico(a, 'z', [5.2, 8.4], 2.9, 'piso', '#2a2e3a');
+  const L = [['titular-1976', '1977 · 1978', 'COPA LIBERTADORES'], ['intercontinental-1978', '1977', 'COPA INTERCONTINENTAL'], ['titular-1981', '1981', 'METROPOLITANO'], ['titular-2000', '2000', ['COPA LIBERTADORES', 'E INTERCONTINENTAL']], ['titular-2001', '2001', 'COPA LIBERTADORES'], ['titular-2003', '2003', ['COPA LIBERTADORES', 'E INTERCONTINENTAL']], ['titular-2004', '2004', 'COPA SUDAMERICANA'], ['titular-2006', '2007', 'COPA LIBERTADORES']];
+  // de frente a la pared, la izquierda del que mira es x grande: los años van de ahí para el otro lado
+  a.enMuro('z1', 11.9, 14.4, .5, 3.17, paños(L.map(l => l[1])), { z: .06, emite: .7, rugoso: .4 }); o.en(MUNDO); for (const [z0, z1, c] of [[72.62, 72.8, AMARILLO], [72.36, 72.54, '#1c49bd']]) o.cuad('piso', [G[0], S + .004, z1], [G[1], S + .004, z1], [G[1], S + .004, z0], [G[0], S + .004, z0], c);
+  const pies = L.map(([id, , nombre], i) => { const x = 18.2 - i * 1.8, q = 73.62, F = mirando(x, q - .31, 0, -1); o.en(MUNDO).bloque('liso', x - .31, x + .31, S, .82, q - .31, q + .31, '#0a0b0f'); a.cartel(F, -.27, .27, .42, .6, .006, rotulo(nombre, { w: 768, h: 256, color: '#15171c', fondo: '#f2f0ea', ancho: .9 }), .5); a.cartel(F, -.27, .27, .27, .4, .006, rotulo(L[i][1], { w: 768, h: 185, color: '#123496', fondo: '#f2f0ea', ancho: .9, fuente: 900 }), .5); a.luz(MUNDO, [x - .15, H - .3, 72.25], [x + .15, H - .3, 72.25], 2, '#fff0d6', { ver: 0, tam: .2 }); return torso(a, id, x, 1.81, q, Math.PI); });
+  a.poner(MANIQUI, pies); const foco = pies.map(p => ({ ...p, y: H - .28, z: 72.25, giro: 0 })); a.poner(new THREE.CylinderGeometry(.055, .07, .2, 14).rotateX(-.6), foco, { color: '#0d0e12' }); a.poner(new THREE.CircleGeometry(.05, 14).rotateX(Math.PI / 2 - .6).translate(0, -.09, .06), foco, { color: '#fff0d6', emite: 5 });
+  for (const [y, q, r] of [[H - .14, 72.25, .018], [H - .12, 71.1, .05], [H - .16, 70.9, .03], [H - .1, 69.6, .06]]) a.caño(MUNDO, [[G[0] + .1, y, q], [G[1] - .1, y, q]], r);
+  a.enMuro('z0', 14.3, 10.6, .3, 3.3, lienzo(2048, 580, (c, w, h) => hinchada(c, 0, 0, w, h, { semilla: 12, desde: .22, tam: .24, filas: 8, cintas: 16 })), { z: .05, emite: .4, rugoso: .6 }); a.luz(MUNDO, [10, H - .2, 70.4], [18.6, H - .2, 70.4], 2.4, '#dfe6ff', { ver: 0, tam: .4 }); a.luz(MUNDO, [5.4, H - .1, 70.6], [7.6, H - .1, 70.6], 1.6, '#7fa6ff', { ver: .05, tam: .4 });
+  LUGARES.campeonas = [MUNDO, [7.4, S + 1.66, 70.5], [12.2, 1.25, 73.8], 'Camisetas campeonas', 'Las que levantaron las copas, de 1977 a 2007'];
+  anotar(a);
+}
+
+// La ropa se cuelga recién cuando alguien anda cerca; avisar pide otro cuadro
+let vestido = false;
+export function visitar(p, avisar) {
+  if (vestido || p.x < -26 || p.x > 42 || p.z < 44 || p.z > 80 || p.y > 5.6) return; vestido = true;
+  colgar(salon, avisar).then(() => vestir(maniquies, avisar)).catch(e => { console.error('Sin las camisetas del museo:', e); });
 }
 
 // ---------- El auditorio, con las estatuas en el escenario ----------
@@ -61,7 +134,7 @@ const G = [4, 19.8], GZ = 68.6, E = [20, 33.2], FIN = 74.6, [m0, m1] = xs(uMuseo
   // el telón pintado de luz y el escenario
   a.enMuro('z1', 27.2, 11, S + .5, H - .25, lienzo(1024, 480, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#5b4652'); g.addColorStop(.6, '#94604a'); g.addColorStop(1, '#c98139'); c.fillStyle = g; c.fillRect(0, 0, w, h); for (const [x, y, r, k] of [[.5, .9, .5, '255,196,90'], [.12, 1, .28, '60,110,255'], [.36, 1, .2, '60,110,255'], [.66, 1, .2, '60,110,255'], [.9, 1, .28, '60,110,255']]) { const q = c.createRadialGradient(x * w, y * h, 0, x * w, y * h, r * w); q.addColorStop(0, `rgba(${k},.85)`); q.addColorStop(1, `rgba(${k},0)`); c.fillStyle = q; c.fillRect(0, 0, w, h); } }), { z: .04, emite: .75, rugoso: 1 });
   o.en(MUNDO).caja('madera', 21.2, 33.1, S, .62, 72.1, FIN, '#2b2320'); o.caja('liso', 21.2, 33.1, .62, .66, 72.05, FIN, '#17151a');
-  const poses = ['jarra', 'arriba', 'saluda', 'corre', 'jarra', 'arriba']; poses.forEach((p, i) => { const x = 22.6 + i * 1.85; o.caja('liso', x - .42, x + .42, .66, .84, 73, 73.8, '#1b1a20'); a.poner(figura(p), [it(MUNDO, x, .84, 73.4, Math.PI + (i - 2.5) * .08, { sx: 1.12, sy: 1.12, sz: 1.12 })], { ...BRONCE, color: '#7c5f3d' }); });
+  ['lorenzo', 'mouzo', 'bianchi', 'rattin', 'marzolini', 'suñe'].forEach((quien, i) => { const x = 22.6 + i * 1.85; o.caja('liso', x - .42, x + .42, .66, .84, 73, 73.8, '#1b1a20'); ponerEstatua(a, MUNDO, quien, [x, .84, 73.4], Math.PI + (i - 2.5) * .08, 1.12, [.8, .67, .83, .006], mirando(x, 73, 0, -1)); });
   for (const [x, c, f] of [[22.2, '#4a78ff', 1.6], [25, '#ffb45a', 2], [27.2, '#ffc878', 2.4], [29.4, '#ffb45a', 2], [32.2, '#4a78ff', 1.6]]) a.luz(MUNDO, [x - .3, .78, 72.35], [x + .3, .78, 72.35], f, c, { ver: .05, tam: .2 });
   a.luz(MUNDO, [23, H - .25, 71], [31.4, H - .25, 71], 3.4, '#ffcf8e', { ver: 0, tam: .5 }); a.luz(MUNDO, [23, H - .1, 64], [31, H - .1, 64], 2.2, '#cfd9ff', { ver: 0, tam: .6 });
   for (const x of [23.4, 30.2]) a.luz(MUNDO, [x, H - .1, 66.8], [x + 1.6, H - .1, 66.8], 2.6, '#e6e9ff', { ver: .06, tam: .6 });
@@ -69,7 +142,7 @@ const G = [4, 19.8], GZ = 68.6, E = [20, 33.2], FIN = 74.6, [m0, m1] = xs(uMuseo
   for (const [q, k] of [[62.6, 0], [66.1, 1], [69.6, 2]]) { const x = E[1]; o.en(MUNDO); for (const e of [-.62, .62]) { const p = [[x - .75, S, q + e], [x - .75, S, q - e], [x - .1, H, q - e], [x - .1, H, q + e]]; o.cuad('muro', ...(e > 0 ? p : p.map(([u, v, w]) => [u, v, w])), '#dcdad2'); } o.cuad('muro', [x - .75, S, q + .62], [x, S, q + .62], [x, H, q + .62], [x - .1, H, q + .62], '#c9c6bd'); o.cuad('muro', [x, S, q - .62], [x - .75, S, q - .62], [x - .1, H, q - .62], [x, H, q - .62], '#c9c6bd'); const v = q + 1.75; a.enMuro('x1', v, 1.35, .5, 5.2, afiche(k, k % 2), { z: .05, emite: .35, rugoso: .4 }); a.luz(MUNDO, [x - 1.1, H - .2, v - .4], [x - 1.1, H - .2, v + .4], 1.3, '#fff0d0', { ver: 0, tam: .2 }); }
   for (const [q, k] of [[61.9, 1], [68.5, 0]]) a.enMuro('x0', q, 1.35, .5, 5.2, afiche(k + 3, k), { z: .05, emite: .35, rugoso: .4 });
   const sillas = []; for (let j = 0; j < 7; j++) for (let i = 0; i < 13; i++) if (i !== 6) sillas.push(it(MUNDO, 22 + i * .8, S, 63.4 + j * 1.02, (azar() - .5) * .05)); a.poner(MUEBLES.prensa(), sillas);
-  LUGARES.auditorio = [MUNDO, [26.8, S + 1.72, 61.3], [27, 1.9, 73], 'Auditorio', 'Las estatuas del museo, frente a las butacas'];
+  LUGARES.auditorio = [MUNDO, [26.8, S + 1.72, 61.3], [27, 1.9, 73], 'Auditorio', 'Las estatuas de los ídolos, frente a las butacas'];
   anotar(a);
 }
 

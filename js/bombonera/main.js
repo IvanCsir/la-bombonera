@@ -1,16 +1,19 @@
 // La Bombonera en 3D: escena, luz del día, cámara y controles.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { BANDEJAS, enHoyo, enU, recorrido, sector } from './planta.js';
+import { BANDEJAS, FILAS_BAJAS, enHoyo, enU, palcoBajo, recorrido, sector } from './planta.js';
 import { LUGARES, mVentana, salas } from './adentro.js';
-import { banco } from './vestuarios.js';
-import './museo.js';
+import { banco, luzBajos } from './vestuarios.js';
+import { visitar } from './museo.js';
+import { esculpir } from './estatuas.js';
 import { FE, FS, adentroDe } from './plano.js';
 import { aMundo } from './interior.js';
 import { butacas, estadio, gradas } from './tribunas.js';
 import { campo, cesped, mCartel } from './campo.js';
-import { PISOS, PLATEA_BAJA, luzPalcos, mLuz, palcos, pantalla } from './palcos.js';
-import { barrio, levantar, luzCasas, pisables } from './barrio.js';
+import { PISOS, PLATEA_BAJA, TORRES, luzPalcos, mLuz, palcos, pantalla } from './palcos.js';
+import { barrio, hayAgua, levantar, luzCasas, pisables } from './barrio.js';
+import { lejanos } from './lejos.js';
+import { moverse } from './andar.js';
 import { detalle, hacerLugar, llenar, salto } from './gente.js';
 import { revelado } from './foto.js';
 import { ruido } from './materia.js';
@@ -22,8 +25,8 @@ const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, powe
 renderer.setPixelRatio(Math.min(devicePixelRatio, chico ? 1.75 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
 renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.36; const foto = revelado(renderer, chico);
-const escena = new THREE.Scene(); escena.fog = new THREE.Fog('#cfe0ee', 260, 1500);
-const camara = new THREE.PerspectiveCamera(42, 1, .25, 4000); camara.rotation.order = 'YXZ';
+const escena = new THREE.Scene(); escena.fog = new THREE.Fog('#cfe0ee', 700, 9500);
+const camara = new THREE.PerspectiveCamera(42, 1, .25, 16000); camara.rotation.order = 'YXZ';
 escena.add(estadio, campo, palcos, barrio, banco, ...salas.map(s => s.grupo));
 
 // ---------- La hora ----------
@@ -49,16 +52,17 @@ function reflejar(h) {
 // El norte del mapa, en los ejes del estadio: hacia ahí está el sol del mediodía
 const NORTE = V(-.894, 0, -.447), OESTE = V(-.447, 0, .894);
 const HORAS = {
-  dia: { rumbo: .62, alto: .82, arriba: '#2a6cc6', abajo: '#c4dcf0', sol: '#fff0da', fuerza: 4.8, aire: 1.3, halo: '#fff1d0', noche: 0, dia: 1, ventana: 1.9 },
-  tarde: { rumbo: 1.2, alto: .5, arriba: '#4a7cc4', abajo: '#f6d3ae', sol: '#ffd09a', fuerza: 4.8, aire: 1.7, halo: '#ff9d55', noche: .25, dia: .75, ventana: 1.5 },
-  noche: { rumbo: 2.2, alto: .7, arriba: '#050a1c', abajo: '#1b2747', sol: '#8fa6e0', fuerza: .5, aire: .8, halo: '#000000', noche: 1, dia: .03, ventana: .03 },
+  dia: { rumbo: .62, alto: .82, arriba: '#2a6cc6', abajo: '#c4dcf0', sol: '#fff0da', fuerza: 5, aire: 1.6, halo: '#fff1d0', noche: 0, dia: 1, ventana: 1.9, bruma: [800, 10500], viveza: 1 },
+  tarde: { rumbo: 1.2, alto: .5, arriba: '#4a7cc4', abajo: '#f6d3ae', sol: '#ffd09a', fuerza: 4.8, aire: 1.7, halo: '#ff9d55', noche: .25, dia: .75, ventana: 1.5, viveza: .85 },
+  noche: { rumbo: 2.2, alto: .7, arriba: '#050a1c', abajo: '#1b2747', sol: '#8fa6e0', fuerza: .5, aire: .8, halo: '#000000', noche: 1, dia: .03, ventana: .03, viveza: .45 },
 };
 function hora(cual) {
   const h = HORAS[cual], d = NORTE.clone().multiplyScalar(Math.cos(h.rumbo)).addScaledVector(OESTE, Math.sin(h.rumbo)).multiplyScalar(Math.cos(h.alto)); d.y = Math.sin(h.alto);
   cielo.arriba.value.set(h.arriba); cielo.abajo.value.set(h.abajo); cielo.sol.value.copy(d); cielo.halo.value.set(h.halo); cielo.nubes.value = h.noche === 1 ? .12 : .85;
-  escena.fog.color.set(h.abajo); sol.position.copy(d).multiplyScalar(360); sol.color.set(h.sol); sol.intensity = h.fuerza;
+  viveza = h.viveza; foto.afuera(libre * viveza);
+  escena.fog.color.set(h.abajo); [escena.fog.near, escena.fog.far] = h.bruma ?? [500, 8000]; sol.position.copy(d).multiplyScalar(360); sol.color.set(h.sol); sol.intensity = h.fuerza;
   aire.intensity = h.aire; aire.color.set(h.arriba).lerp(new THREE.Color(h.abajo), .45).lerp(new THREE.Color('#fff'), .7); reflejar(h);
-  focos.forEach(f => f.intensity = h.noche === 1 ? 1.15 : 0); mLuz.emissiveIntensity = h.noche * 5; luzPalcos(h.noche); mCartel.emissiveIntensity = .08 + h.noche * .5; luzCasas(h.noche === 1 ? .9 : h.noche);
+  focos.forEach(f => f.intensity = h.noche === 1 ? 1.5 : 0); mLuz.emissiveIntensity = h.noche * 5; luzPalcos(h.noche); luzBajos(h.noche); mCartel.emissiveIntensity = .08 + h.noche * .5; luzCasas(h.noche === 1 ? .9 : h.noche);
   barrio.traverse(o => { if (o.material?.color) { o.userData.tono ??= o.material.color.clone(); o.material.color.copy(o.userData.tono).multiplyScalar(h.noche === 1 && !o.material.transparent ? .42 : 1); } }); // los reflectores no llegan al barrio
   for (const s of salas) s.dia(h.dia); mVentana.color.set(h.noche ? '#ffe3c2' : '#fff').multiplyScalar(h.ventana);
   for (const b of $('horas').children) b.setAttribute('aria-pressed', b.dataset.hora === cual);
@@ -69,10 +73,12 @@ function hora(cual) {
 let modo = 'aire', vuelo = null, sucio = true, aca = null;
 const mira = { yaw: 0, pitch: 0, fov: 62 };
 const orbita = new OrbitControls(camara, lienzo);
-Object.assign(orbita, { enableDamping: !calma.matches, dampingFactor: .08, minDistance: 70, maxDistance: 480, maxPolarAngle: 1.46, enablePan: false });
+Object.assign(orbita, { enableDamping: !calma.matches, dampingFactor: .08, minDistance: 40, maxDistance: 820, maxPolarAngle: 1.46, enablePan: true, screenSpacePanning: false });
 orbita.addEventListener('change', () => sucio = true);
-const blanco = V(0, 0, 16), AIRE = () => { if (camara.aspect < .8) return blanco.clone().add(V(-170, 135, 80).multiplyScalar(.9 / camara.aspect)); return blanco.clone().add(V(-104, 118, 172).multiplyScalar(Math.max(1, (1.45 / camara.aspect) ** .8))); };
-const fovAire = () => camara.aspect < .8 ? 52 : 42;
+const blanco = V(0, 0, 12), alto = () => camara.aspect < .8, AIRE = () => blanco.clone().add(V(-196, 152, 176).multiplyScalar(alto() ? .7 / camara.aspect : Math.max(1, (1.45 / camara.aspect) ** .8)));
+const fovAire = () => alto() ? 54 : 46;
+// La lente corrida, como en las cámaras de placa: baja el estadio en el cuadro y deja lugar arriba para el horizonte
+let corrida = 0; const correr = v => { corrida = v; const w = lienzo.clientWidth || 1, h = lienzo.clientHeight || 1; if (v) camara.setViewOffset(w, h, 0, -v * h, w, h); else if (camara.view) camara.clearViewOffset(); }, corrimiento = () => alto() ? .1 : .19;
 const giroA = (ojo, a) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(ojo, a, V(0, 1, 0)));
 const suave = t => t * t * (3 - 2 * t);
 const enLaCalle = p => p.y < 5 && (Math.abs(p.x) > 91 || p.z < -42 || p.z > 79);
@@ -82,13 +88,13 @@ let sala = null;
 const abrir = (si, lejos) => { for (const s of salas) s.grupo.visible = si || (lejos ? s === salas[0] : s.siempre); }; // desde el aire solo se ve el hall, por el vidrio
 function salaEn(p) { abrir(true); rayo.set(p, V(0, -1, 0)); rayo.far = 3.2; const h = rayo.intersectObjects(mallas(), false).find(h => h.object.userData.suelo); rayo.far = Infinity; return h?.object.userData.sala ?? null; }
 abrir(false, true);
-function volar(p, a, fov, fin, camina) {
+function volar(p, a, fov, fin, camina, corre = 0) {
   const antes = sala; sala = salaEn(p); const adentro = antes || sala, cierra = fin; abrir(!!adentro); fin = () => { abrir(!!sala); cierra(); };
-  if (adentro && !camina) { vuelo = { t0: performance.now(), dura: calma.matches ? 1 : 640, corte: { p, q: giroA(p, a), fov }, fin }; orbita.enabled = false; sucio = true; return; }
+  if (adentro && !camina) { vuelo = { t0: performance.now(), dura: calma.matches ? 1 : 640, corte: { p, q: giroA(p, a), fov, corre }, fin }; orbita.enabled = false; sucio = true; return; }
   const p0 = camara.position.clone(), bajo = p.y < 45 && Math.abs(p.x) < 100, sale = enLaCalle(p0), llega = enLaCalle(p), paso = camina && adentro || sale && llega && p0.distanceTo(p) < 90;
   const c0 = paso ? p0.clone().lerp(p, .33) : sale ? V(p0.x * 1.1, 80, p0.z * 1.1) : modo === 'aire' ? V(p0.x * .55, Math.max(p0.y, 62), p0.z * .55) : V(p0.x * .35, p0.y + 12, p0.z * .35);
   const c1 = paso ? p0.clone().lerp(p, .67) : llega ? V(p.x * 1.05, 75, p.z * 1.05) : bajo ? V(p.x * .35, p.y + 14, p.z * .35) : V(p.x * .6, p.y, p.z * .6);
-  vuelo = { t0: performance.now(), dura: calma.matches ? 1 : paso ? 700 + Math.min(900, p0.distanceTo(p) * 30) : 2400, curva: new THREE.CubicBezierCurve3(p0, c0, c1, p), q0: camara.quaternion.clone(), q1: giroA(p, a), f0: camara.fov, f1: fov, fin };
+  vuelo = { t0: performance.now(), dura: calma.matches ? 1 : paso ? 700 + Math.min(900, p0.distanceTo(p) * 30) : 2400, curva: new THREE.CubicBezierCurve3(p0, c0, c1, p), q0: camara.quaternion.clone(), q1: giroA(p, a), f0: camara.fov, f1: fov, k0: corrida, k1: corre, fin };
   orbita.enabled = false; sucio = true;
 }
 function decir(t, s) { $('donde').textContent = t; $('detalle').textContent = s; }
@@ -98,12 +104,12 @@ for (const b of $('partes').children) b.onclick = () => parte(b.dataset.parte);
 const chicoAlto = () => camara.aspect < .8 ? 78 : 62;
 
 function verDeArriba() {
-  hacerLugar(null); aca = null; const p = AIRE();
-  volar(p, blanco, fovAire(), () => { modo = 'aire'; abrir(false, true); orbita.target.copy(blanco); orbita.enabled = true; orbita.update(); });
-  modo = modo === 'aire' ? 'aire' : 'baja'; decir('La Bombonera', 'Tocá una tribuna para verla desde ahí'); marcar('arriba'); $('salir').hidden = true;
+  andar.soltar(); hacerLugar(null); aca = null; const p = AIRE();
+  volar(p, blanco, fovAire(), () => { modo = 'aire'; abrir(false, true); orbita.target.copy(blanco); orbita.enabled = true; orbita.update(); }, false, corrimiento());
+  modo = modo === 'aire' ? 'aire' : 'baja'; decir('La Bombonera', 'Tocá una tribuna, una calle o un techo para bajar ahí'); marcar('arriba'); document.body.classList.remove('en-lugar'); $('salir').hidden = true;
 }
 function pararse(ojo, a, titulo, detalle, id, camina) {
-  hacerLugar(ojo); aca = ojo;
+  andar.soltar(); document.body.classList.add('en-lugar'); hacerLugar(ojo); aca = ojo;
   volar(ojo, a, chicoAlto(), () => { modo = 'lugar'; const e = new THREE.Euler().setFromQuaternion(camara.quaternion, 'YXZ'); mira.yaw = e.y; mira.pitch = e.x; mira.fov = camara.fov; }, camina);
   decir(titulo, detalle); marcar(id); if (!id) parte(sala ? 'adentro' : 'afuera'); $('salir').hidden = false;
 }
@@ -115,20 +121,28 @@ function sentarse(t, k, u, id) {
   pararse(ojo, V(ojo.x * .12, 0, s === 'platea' ? 0 : ojo.z * .2), `${NOMBRE[s]}, ${b.nombre}`, `Fila ${k + 1} del modelo, ${metros(ojo)}`, id);
 }
 function alPalco(piso, x, id) { const [y, z] = PISOS[piso], o = V(x, y + 1.62, z - .45); pararse(o, V(x * .3, 0, 4), `Palcos, piso ${piso + 1}`, `Del lado de Del Valle Iberlucea, ${metros(o)}`, id); }
-function alCampo(x, z, id, camina) { const o = V(THREE.MathUtils.clamp(x, -55, 55), 1.7, THREE.MathUtils.clamp(z, -35, 36)); const lejos = Math.hypot(o.x, o.z) > 15; pararse(o, lejos ? V(-o.x * .4, 7, -o.z * .4) : V(-70, 13, 14), 'El campo', lejos ? 'Desde el césped' : 'Desde el círculo central, de cara a la Natalio Pescia', id, camina); }
+function alCampo(x, z, id, camina) { const o = V(THREE.MathUtils.clamp(x, -55, 55), 1.7, THREE.MathUtils.clamp(z, -35, 36)); const lejos = Math.hypot(o.x, o.z) > 15; pararse(o, lejos ? V(-o.x * .4, 7, -o.z * .4) : V(-70, 13, 0), 'El campo', lejos ? 'Desde el césped' : 'Desde el círculo central, de cara a la Natalio Pescia', id, camina); }
+const CAMINAR = 'Tocá el piso para ir hasta ahí, o caminá con el control';
 const CALLES = [['Brandsen', p => p.x > 91 && p.x < 112 && p.z < 90], ['Del Valle Iberlucea', p => p.z < -42 && p.z > -58], ['Las vías', p => p.z > 79 && p.z < 100 && p.x < 91]];
 function alaCalle(x, z, a, id, titulo, camina) {
   const o = V(x, 2.1, z), c = titulo ?? CALLES.find(([, f]) => f(o))?.[0] ?? 'El barrio';
   if (!a) { const d = camara.getWorldDirection(V()); d.y = 0; a = sala || enLaCalle(camara.position) ? o.clone().addScaledVector(d.normalize(), 20) : V(x * .6, 12, z * .6); }
-  pararse(o, a, c, 'Tocá el piso para caminar', id, camina);
+  pararse(o, a, c, CAMINAR, id, camina);
 }
 const adentroA = id => { const [F, o, m, t, s] = LUGARES[id]; pararse(V(...aMundo(F, o)), V(...aMundo(F, m)), t, s, id); };
 // Caminar por adentro: a la altura de los ojos y sin quedar pegado a una pared
 function caminar(p, titulo) {
   const o = p.clone(); o.y += 1.66; const d = camara.getWorldDirection(V()), l = mallas(); rayo.far = 1;
   for (let k = 0; k < 8; k++) { rayo.set(o, V(Math.cos(k * .785), 0, Math.sin(k * .785))); const h = rayo.intersectObjects(l, false)[0]; if (h) o.addScaledVector(rayo.ray.direction, h.distance - 1); } rayo.far = Infinity;
-  d.y = THREE.MathUtils.clamp(d.y, -.12, .12); const s = titulo ?? salaEn(o)?.nombre ?? 'Adentro'; pararse(o, o.clone().addScaledVector(d.normalize(), 10), s, 'Tocá el piso para caminar', Object.keys(LUGARES).find(k => LUGARES[k][3] === s), true);
+  d.y = THREE.MathUtils.clamp(d.y, -.12, .12); const s = titulo ?? salaEn(o)?.nombre ?? 'Adentro'; pararse(o, o.clone().addScaledVector(d.normalize(), 10), s, CAMINAR, Object.keys(LUGARES).find(k => LUGARES[k][3] === s), true);
 }
+// Moverse: el teclado y el mando. Acá se le da lo que necesita de la cámara, los textos y las salas.
+const porTitulo = t => Object.keys(LUGARES).find(k => LUGARES[k][3] === t);
+const andar = moverse({
+  camara, mira, orbita, hayAgua, raices: [estadio, campo, palcos, barrio, banco, ...salas.map(s => s.grupo)], decir, modo: () => modo, volando: () => !!vuelo, dialogo: () => $('sobre').open, sucio: () => { sucio = true; }, tocada: () => { tocado = true; }, mirada: () => rayo.ray.direction,
+  ir: (o, a, t, d) => pararse(o, a, t, d, porTitulo(t)), ubicar(t) { const id = porTitulo(t); marcar(id); if (!id) parte(sala ? 'adentro' : 'afuera'); }, enSala(s) { if (s === sala) return; sala = s; abrir(!!s); sucio = true; },
+  paso(p) { if (gente?.visible && aca && aca.distanceTo(p) > .7) hacerLugar(aca = p.clone()); },
+});
 const IR = {
   ...Object.fromEntries(Object.keys(LUGARES).map(id => [id, () => adentroA(id)])),
   arriba: verDeArriba,
@@ -151,7 +165,7 @@ const dedo = new THREE.Vector2(), dedos = new Map(); let bajo = null, pinza = 0;
 function tocar(ev) {
   const r = lienzo.getBoundingClientRect(); dedo.set((ev.clientX - r.left) / r.width * 2 - 1, 1 - (ev.clientY - r.top) / r.height * 2);
   rayo.setFromCamera(dedo, camara);
-  const h = rayo.intersectObjects([...mallas(), ...[estadio, palcos, banco].flatMap(g => g.children.filter(o => !o.isInstancedMesh && o.isMesh && !o.userData.pasa)), cesped, ...pisables], false).find(h => !((h.object === cesped || pisables.includes(h.object)) && enHoyo(h.point))); if (!h) return;
+  const h = rayo.intersectObjects([...mallas(), ...[estadio, palcos, banco].flatMap(g => g.children.filter(o => !o.isInstancedMesh && o.isMesh && !o.userData.pasa)), cesped, ...pisables, ...lejanos], false).find(h => !((h.object === cesped || pisables.includes(h.object)) && enHoyo(h.point))); if (!h) return;
   const o = h.object, camina = !!sala;
   if (o.userData.sala) { // adentro: al piso que se tocó, o al pie de la pared
     const n = h.face.normal; if (o.userData.suelo && Math.abs(n.y) > .7 && rayo.ray.direction.y < 0) return caminar(h.point);
@@ -159,12 +173,19 @@ function tocar(ev) {
     const q = (o.userData.suelo || Math.abs(n.y) > .7) && piso(.12, h.point.y + .3, .4) || piso(-.9, Math.min(h.point.y, camara.position.y) + .1, 20); if (q) caminar(q.point); return; // el frente de un escalón lleva a ese escalón
   }
   for (const [F, id, w, y] of [[FE, 'hall', 11, 8.3], [FS, 'salida', 3.2, 3]]) { const [x, z] = adentroDe(F, h.point.x, h.point.z); if (!sala && Math.abs(x) < w && z > -2 && z < 6 && h.point.y > .2 && h.point.y < y) return IR[id](); } // tocar la puerta es entrar
+  if (o.parent === banco) { // los bancos, o uno de los palcos de al lado
+    if (palcoBajo(h.point.x) < 0) return IR.banco(); const [y, z] = FILAS_BAJAS[0], e = V(h.point.x, y + 1.3, z + .1);
+    return pararse(e, V(e.x * .45, 1, 4), 'Palco a nivel del campo', `Detrás del vidrio, ${metros(e)}`);
+  }
+  if (o.userData.frente) { const e = V(h.point.x, h.point.y + 1.62, h.point.z); return pararse(e, V(e.x * .3, 0, 0), Math.abs(e.x) > 54 ? `${NOMBRE[e.x < 0 ? 'norte' : 'sur']}, contra la tela` : 'Platea, contra la reja', metros(e).replace(/^a/, 'A')); }
   if (o.userData.atras) return caminar(h.point, 'Detrás de la primera bandeja');
   if (gradas.includes(o)) { const b = BANDEJAS[o.userData.bandeja]; sentarse(o.userData.bandeja, Math.min(b.n - 1, Math.max(0, Math.floor(h.uv.y * b.n))), 1 - h.uv.x); }
   else if (o.userData.piso != null) alPalco(o.userData.piso, h.point.x);
+  else if (o.userData.torre != null) { const k = o.userData.torre, c = TORRES.xs[h.point.x < 0 ? 0 : 1], e = V(c + (h.point.x < c ? -2.2 : 2.2), TORRES.pisos[k] + 1.62, TORRES.z - .4); pararse(e, V(c * .3, 0, 4), `Palcos de la torre, ${k ? `piso ${k}` : 'entrepiso'}`, `Del lado de Del Valle Iberlucea, ${metros(e)}`); }
   else if (o.userData.baja != null) { const p = PLATEA_BAJA, k = o.userData.baja, e = V(h.point.x, p.y + k * p.alza + 1.25, p.z - (k + .5) * p.w); pararse(e, V(e.x * .3, 0, 4), 'Platea baja de palcos', `Fila ${k + 1} del modelo, ${metros(e)}`); }
   else if (o === cesped) alCampo(h.point.x, h.point.z, null, camina);
-  else if (pisables.includes(o) && h.point.y < .5 && Math.hypot(h.point.x, h.point.z) < 200) alaCalle(h.point.x, h.point.z, null, null, null, camina);
+  else if (pisables.includes(o) && h.point.y < .5 && Math.hypot(h.point.x, h.point.z) < 160 && !hayAgua(h.point.x, h.point.z)) alaCalle(h.point.x, h.point.z, null, null, null, camina);
+  else if ((pisables.includes(o) || lejanos.includes(o)) && Math.hypot(h.point.x, h.point.z) < 2300) andar.irA(h);
 }
 lienzo.addEventListener('pointerdown', ev => { lienzo.setPointerCapture(ev.pointerId); dedos.set(ev.pointerId, ev); if (dedos.size === 1) bajo = { x: ev.clientX, y: ev.clientY, t: performance.now() }; else bajo = null; pinza = 0; });
 lienzo.addEventListener('pointermove', ev => {
@@ -179,9 +200,8 @@ const mover = (dx, dy) => { mira.yaw += dx; mira.pitch = THREE.MathUtils.clamp(m
 const acercar = f => { mira.fov = THREE.MathUtils.clamp(mira.fov * f, 18, 85); sucio = true; };
 lienzo.addEventListener('wheel', ev => { if (modo === 'lugar') { ev.preventDefault(); acercar(Math.exp(ev.deltaY * .001)); } }, { passive: false });
 lienzo.addEventListener('keydown', ev => {
-  const f = { ArrowLeft: [.08, 0], ArrowRight: [-.08, 0], ArrowUp: [0, .06], ArrowDown: [0, -.06] }[ev.key]; if (!f || vuelo) return; ev.preventDefault();
-  if (modo === 'lugar') mover(...f);
-  else { const e = new THREE.Spherical().setFromVector3(camara.position.clone().sub(orbita.target)); e.theta -= f[0]; e.phi = THREE.MathUtils.clamp(e.phi - f[1], .15, 1.46); camara.position.setFromSpherical(e).add(orbita.target); orbita.update(); sucio = true; }
+  const f = { ArrowLeft: [.08, 0], ArrowRight: [-.08, 0], ArrowUp: [0, .06], ArrowDown: [0, -.06] }[ev.key]; if (!f || vuelo || modo === 'lugar') return; ev.preventDefault(); // a pie, las flechas caminan: andar.js
+  { const e = new THREE.Spherical().setFromVector3(camara.position.clone().sub(orbita.target)); e.theta -= f[0]; e.phi = THREE.MathUtils.clamp(e.phi - f[1], .15, 1.46); camara.position.setFromSpherical(e).add(orbita.target); orbita.update(); sucio = true; }
 });
 addEventListener('keydown', ev => { if (ev.key === 'Escape' && modo === 'lugar' && !$('sobre').open) verDeArriba(); });
 
@@ -196,10 +216,10 @@ $('gente').onclick = () => {
 if (calma.matches) salto.fuerza.value = 0;
 
 // ---------- El bucle ----------
-new ResizeObserver(() => { const w = lienzo.clientWidth, h = lienzo.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camara.aspect = w / h; if (modo === 'aire' && !vuelo) camara.fov = fovAire(); camara.updateProjectionMatrix(); if (modo === 'aire' && !vuelo && !tocado) { camara.position.copy(AIRE()); orbita.update(); } sucio = true; }).observe(lienzo);
+new ResizeObserver(() => { const w = lienzo.clientWidth, h = lienzo.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camara.aspect = w / h; if (modo === 'aire' && !vuelo) { camara.fov = fovAire(); correr(corrimiento()); } camara.updateProjectionMatrix(); if (modo === 'aire' && !vuelo && !tocado) { camara.position.copy(AIRE()); orbita.update(); } sucio = true; }).observe(lienzo);
 let tocado = false; orbita.addEventListener('start', () => tocado = true);
 // Si el equipo no llega a unos 35 cuadros por segundo, se baja la resolución de a poco.
-let previo = 0, lentos = 0, medidos = 0;
+let libre = 1, viveza = 1, previo = 0, lentos = 0, medidos = 0;
 function cuidar(ahora) {
   const d = ahora - previo; previo = ahora; if (d > 250 || !document.hasFocus()) return; // recién arrancado, o ventana de fondo: ahí es el navegador el que frena
   medidos++; if (d > 28) lentos++;
@@ -207,33 +227,36 @@ function cuidar(ahora) {
   const r = renderer.getPixelRatio(); if (lentos > 25) { if (r > .75) renderer.setPixelRatio(Math.max(.75, r * .8)); else foto.contacto(false); }
   medidos = lentos = 0;
 }
+let anterior = 0;
 function cuadro(ahora) {
+  const dt = Math.min(.12, (ahora - anterior) / 1000); anterior = ahora; if (dt > 0) andar.cuadro(dt);
   if (vuelo?.corte) { // de una sala a otra que no está a la vista: fundido
     const t = Math.min(1, Math.max(0, (ahora - vuelo.t0) / vuelo.dura)), c = vuelo.corte; $('fundido').style.opacity = t < 1 ? 1.15 - Math.abs(2 * t - 1) * 1.15 : 0;
-    if (t >= .5) { camara.position.copy(c.p); camara.quaternion.copy(c.q); camara.fov = c.fov; camara.updateProjectionMatrix(); }
+    if (t >= .5) { camara.position.copy(c.p); camara.quaternion.copy(c.q); correr(c.corre); camara.fov = c.fov; camara.updateProjectionMatrix(); }
     sucio = true; if (t === 1) { const f = vuelo.fin; vuelo = null; f(); }
   } else if (vuelo) {
     const t = Math.min(1, Math.max(0, (ahora - vuelo.t0) / vuelo.dura)), s = suave(t);
-    vuelo.curva.getPoint(s, camara.position); camara.quaternion.slerpQuaternions(vuelo.q0, vuelo.q1, s); camara.fov = vuelo.f0 + (vuelo.f1 - vuelo.f0) * s; camara.updateProjectionMatrix();
+    vuelo.curva.getPoint(s, camara.position); camara.quaternion.slerpQuaternions(vuelo.q0, vuelo.q1, s); correr(vuelo.k0 + (vuelo.k1 - vuelo.k0) * s); camara.fov = vuelo.f0 + (vuelo.f1 - vuelo.f0) * s; camara.updateProjectionMatrix();
     sucio = true; if (t === 1) { const f = vuelo.fin; vuelo = null; f(); }
   } else if (modo === 'aire') orbita.update();
   else if (modo === 'lugar' && sucio) { camara.rotation.set(mira.pitch, mira.yaw, 0); camara.fov = mira.fov; camara.updateProjectionMatrix(); }
   if (gente?.visible && !calma.matches) { salto.t.value = ahora / 1000; sucio = true; }
-  if (sucio) { sucio = false; cuidar(ahora); if (gente?.visible) detalle(camara); foto.dibujar(escena, camara); }
+  const meta = sala ? 0 : 1; if (libre !== meta) { libre = Math.abs(meta - libre) < .06 || vuelo?.corte ? meta : libre + (meta - libre) * .12; foto.afuera(libre * viveza); sucio = true; } // al salir, la vista se acostumbra al sol
+  if (sucio) { sucio = false; cuidar(ahora); if (gente?.visible) detalle(camara); const cerca = camara.position.y > 50 ? 3 : sala ? .1 : .2; if (camara.near !== cerca) { camara.near = cerca; camara.updateProjectionMatrix(); } foto.dibujar(escena, camara); if (sala) { const otra = () => { sucio = true; }; esculpir(camara.position, otra); visitar(camara.position, otra); } }
 }
 orbita.target.copy(blanco); camara.position.copy(AIRE()); orbita.update();
 marcar('arriba');
 
 await Promise.all([
-  levantar().catch(e => console.error('Sin el barrio:', e)),
+  levantar(chico).catch(e => console.error('Sin el barrio:', e)),
   fetch('datos/partidos.json').then(r => r.json()).then(d => {
     const i = Object.fromEntries(d.campos.map((k, n) => [k, n])), f = d.partidos.filter(p => d.canchas[p[i.cancha]] === 'Boca Juniors').at(-1), [a, m, dia] = f[i.fecha].split('-');
     pantalla({ gf: f[i.gf], gc: f[i.gc], rival: f[i.rival] }, `${+dia}/${+m}/${a}`);
   }).catch(e => console.error('Sin el último partido:', e)),
 ]);
-hora('tarde');
+hora('dia');
 renderer.setAnimationLoop(cuadro);
-$('cargando').hidden = true; document.body.classList.add('lista');
+$('cargando').hidden = true; document.body.classList.add('lista'); andar.listo();
 const irAlHash = () => IR[location.hash.slice(1)]?.();
 if (location.hash !== '#arriba') irAlHash();
 addEventListener('hashchange', irAlHash);

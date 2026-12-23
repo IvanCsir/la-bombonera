@@ -3,12 +3,16 @@
 import * as THREE from 'three';
 import { construir, cuadras, fichaDe } from './cuadras.js';
 import { plantar } from './arboles.js';
+import { ARBOLEDAS, naveDe, rodear, techar } from './alrededores.js';
+import { lejos, mojada } from './lejos.js';
 import { envejecer, hoyo } from './materia.js';
 import { Obra, frente, materiales, uno } from './obra.js';
 import { azar, copias, lienzo } from './planta.js';
 
 export const barrio = new THREE.Group(); barrio.add(cuadras);
 export const pisables = [];   // el suelo y las casas, para poder tocar la calle
+const piletas = [], enPileta = (x, z, p) => { let s = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i].y > z) !== (p[j].y > z) && x < (p[j].x - p[i].x) * (z - p[i].y) / (p[j].y - p[i].y) + p[i].x) s = !s; return s; };
+export const hayAgua = (x, z) => mojada(x, z) || piletas.some(p => enPileta(x, z, p));
 const repetida = (w, h, f) => { const t = lienzo(w, h, f); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
 const asfalto = repetida(1024, 1024, (c, w, h) => { // parches, juntas de brea y grietas; el grano lo pone materia.js
   c.fillStyle = '#e2e2e2'; c.fillRect(0, 0, w, h);
@@ -46,8 +50,8 @@ function cintas(lista, e, puntas = true) {
   return piso(pos, e);
 }
 // Un piso invisible que sí escribe profundidad, para las sombras de contacto
-{ const o = new THREE.Mesh(new THREE.CircleGeometry(2600, 64).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ colorWrite: false, vertexShader: 'varying vec3 v; void main() { vec4 p = modelMatrix * vec4(position, 1.); v = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }', fragmentShader: `varying vec3 v; void main() { ${hoyo('v')} gl_FragColor = vec4(0.); }` })); o.position.y = -.01; o.renderOrder = -5; barrio.add(o); }
-pisables.push(capa(new THREE.CircleGeometry(2600, 64).rotateX(-Math.PI / 2), '#8b8a82', 0));
+{ const o = new THREE.Mesh(new THREE.CircleGeometry(14000, 64).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ colorWrite: false, vertexShader: 'varying vec3 v; void main() { vec4 p = modelMatrix * vec4(position, 1.); v = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }', fragmentShader: `varying vec3 v; void main() { ${hoyo('v')} gl_FragColor = vec4(0.); }` })); o.position.y = -.01; o.renderOrder = -5; barrio.add(o); }
+pisables.push(capa(new THREE.CircleGeometry(2600, 64).rotateX(-Math.PI / 2), '#6f6e68', 0));
 
 // ---------- Casas ----------
 const mats = materiales();
@@ -69,17 +73,16 @@ function fichaAlAzar(W, h, detalle) {
   return { ...s, capa: l ? 'ladrillo' : 'muro', muro: l ? uno(['#ffffff', '#efe4da', '#e2d8d0']) : muro, marco: uno(['#cbc7bd', '#dedad0', '#a9a69e']), cornisa: azar() < .45 ? '#bdb8ac' : undefined, pb: veces(n, i => i === auto ? uno(['porton', 'chapon', 'porton']) : i === pta ? 'puerta' : 'ventana'), pisos: veces(pisos, () => veces(n, () => 'ventana')), corrido: azar() < .4, balcon: azar() < .5 ? [0] : [], reja: azar() < .75 };
 }
 
-export async function levantar() {
-  const r = await fetch('datos/barrio.json'); if (!r.ok) throw new Error(r.status);
-  const d = await r.json();
-  capa(poligonos(d.verdes), '#7f9a55', 2, hierba);
-  capa(cintas(d.calles.map(([w, ...l]) => [w + 9, ...l]), 5), '#a19f99', 3, baldosa);
+export async function levantar(chico) {
+  const [d, fondo] = await Promise.all(['barrio', 'lejos'].map(async f => { const r = await fetch(`datos/${f}.json`); if (!r.ok) throw new Error(r.status); return r.json(); }));
+  piletas.push(...d.agua.map(pares)); capa(poligonos(d.verdes), '#7f9a55', 2, hierba);
+  capa(cintas(d.calles.map(([w, ...l]) => [w + 9, ...l]), 5), '#8b8984', 3, baldosa);
   capa(cintas(d.calles.map(([w, ...l]) => [w + .5, ...l])), '#bab8b1', 3.5);          // cordón
-  capa(cintas(d.calles), '#5f6268', 4, asfalto);
-  capa(poligonos([rect(-100, -44, 92, 77.5)]), '#98989a', 4.5, losas); // el piso contra el estadio
-  capa(poligonos([[-128, -44.5, -97, -44.5, -99, 50, -88, 66, -66, 77, 94, 77, 94, 100, -128, 100]]), '#98989a', 5, losas);   // la explanada
-  capa(poligonos([rect(91, -45, 97, 77), rect(-98, -45.4, 97, -43)], 5), '#8e9099', 5, baldosa);
-  capa(poligonos([rect(-150, 28, -112, 64), rect(-150, -40, -120, -20)]), '#6f9a43', 6, hierba);
+  capa(cintas(d.calles), '#626368', 4, asfalto);
+  capa(poligonos([rect(-100, -44, 92, 77.5)]), '#6d6b69', 4.5, losas); // el piso contra el estadio
+  capa(poligonos([[-128, -44.5, -97, -44.5, -99, 50, -88, 66, -66, 77, 94, 77, 94, 100, -128, 100]]), '#6d6b69', 5, losas);   // la explanada
+  capa(poligonos([rect(91, -45, 97, 77), rect(-98, -45.4, 97, -43)], 5), '#77787c', 5, baldosa);
+  const obra = new Obra(); rodear(obra, d, { capa, poligonos, cintas, hierba, losas });
   capa(cintas(d.vias.map(l => [4.6, ...l])), '#a0968c', 6, balasto);
   { // durmientes y rieles
     const s = [], rieles = [];
@@ -96,31 +99,33 @@ export async function levantar() {
   capa(poligonos([rect(96.6, -40, 96.95, 74), rect(105.1, -40, 105.4, 47), rect(105.1, 59, 105.4, 80), rect(-92, -45.3, -60, -45)]), '#d9a72a', 9);
 
   // ---------- Casas ----------
-  const TECHO = ['#c2c1bb', '#9a5b47', '#adafb0', '#87584a', '#98968f', '#8b8d90', '#aaa79f', '#a08f80', '#7d8184', '#b9b5ab', '#7b5144', '#8f8b82'];
+  const TECHO = ['#c2c1bb', '#8f6251', '#adafb0', '#bcb8ae', '#98968f', '#8b8d90', '#aaa79f', '#a08f80', '#7d8184', '#b9b5ab', '#cfccc3', '#8f8b82'];
   const tramos = []; for (const [w, ...l] of d.calles) { const p = pares(l); for (let i = 0; i < p.length - 1; i++) tramos.push([p[i], p[i + 1], w / 2 + 6.5]); }
   const aLaCalle = (a, b) => { // ¿esta pared da a una calle? las demás son medianeras ciegas
     const mx = (a.x + b.x) / 2, mz = (a.y + b.y) / 2, lx = b.x - a.x, lz = b.y - a.y, L = Math.hypot(lx, lz); if (L < 2.5) return false;
     return tramos.some(([p, q, m]) => { const ex = q.x - p.x, ez = q.y - p.y, E = ex * ex + ez * ez; if (!E) return false; const t = Math.max(0, Math.min(1, ((mx - p.x) * ex + (mz - p.y) * ez) / E)), dx = mx - p.x - ex * t, dz = mz - p.y - ez * t; return dx * dx + dz * dz < m * m && Math.abs(lx * ex + lz * ez) / (L * Math.sqrt(E)) > .8; });
   };
-  const obra = new Obra(), techos = { pos: [], col: [], uv: [] }, tanques = [], bultos = [], c = new THREE.Color(); construir(obra);
+  const techos = { pos: [], col: [], uv: [] }, tanques = [], bultos = [], c = new THREE.Color(); construir(obra);
   for (const [alto, ...l] of d.edificios) {
     const p = pares(l); if (THREE.ShapeUtils.area(p) > 0) p.reverse(); // así la calle queda siempre del mismo lado
     const area = Math.abs(THREE.ShapeUtils.area(p)), ficha = fichaDe(p), cx = p.reduce((s, q) => s + q.x, 0) / p.length, cz = p.reduce((s, q) => s + q.y, 0) / p.length, lejos = Math.hypot(cx, cz), detalle = lejos < 185;
-    const hotel = cx > 48 && cx < 90 && cz > 105 && cz < 140, galpon = !hotel && area > 700;
-    const h = ficha ? ficha.h : hotel ? 20.5 : alto || (galpon ? 6.5 + azar() * 2.5 : lejos > 210 && azar() < .035 ? 13 + azar() * 14 : uno([3.9, 4.5, 4.8, 6.9, 7.2, 7.5, 8]) + azar() * .8), torre = h > 12.5;
-    const claro = torre ? uno(['#d9d5cc', '#c9c1b2', '#d3c5b0']) : ficha ? ficha.muro : uno(COLOR.muro), ciega = !torre && !ficha && azar() < .3 ? 'ladrillo' : 'muro', tEdif = p.map((q, i) => { const r = p[(i + 1) % p.length]; return Math.hypot(q.x - r.x, q.y - r.y); }), W = Math.max(...tEdif);
+    const hotel = cx > 48 && cx < 90 && cz > 105 && cz < 140, galpon = !hotel && area > 700, nave = ficha || hotel ? null : naveDe(p, area, cx, cz);
+    const h = nave?.h ?? (ficha ? ficha.h : hotel ? 20.5 : alto || (galpon ? 6.5 + azar() * 2.5 : lejos > 210 && azar() < .035 ? 13 + azar() * 14 : uno([3.9, 4.5, 4.8, 6.9, 7.2, 7.5, 8]) + azar() * .8)), torre = h > 12.5;
+    const claro = torre ? uno(['#d9d5cc', '#c9c1b2', '#d3c5b0']) : ficha ? ficha.muro : uno(COLOR.muro), ciega = nave?.ladrillo || !torre && !ficha && azar() < .2 ? 'ladrillo' : 'muro', tEdif = p.map((q, i) => { const r = p[(i + 1) % p.length]; return Math.hypot(q.x - r.x, q.y - r.y); }), W = Math.max(...tEdif);
     let modelo = null;
     for (let i = 0; i < p.length; i++) {
       const a = p[i], b = p[(i + 1) % p.length], w = tEdif[i]; if (w < .05) continue; const F = frente(a.x, a.y, b.x, b.y), m = w / 2; obra.en(F);
       if (ficha && (ficha.lado === 'x' ? F.nx < -.8 && F.x < ficha.f + 2.5 : F.nz > .8 && F.z > ficha.f - 2.5)) continue; // ese frente ya está hecho a mano
+      if (hotel && (F.nx < -.5 || F.nz > .5)) { obra.plano('muro', -m, m, 0, h, 0, '#ddd0ae'); obra.caja('muro', -m, m, h, h + 1, -.3, .03, '#d6c8a5'); continue; } // las medianeras crema que se ven desde el aire
       if (torre) {
         const n = Math.max(1, Math.round(w / 3.7)), pisos = Math.round(h / 3.1), ph = h / pisos, v = w / n, s = { detalle: hotel, hoja: hotel ? '#2c3035' : '#c9c7c0', marco: claro };
         for (let k = 0; k < pisos; k++) { obra.pared('muro', -m, m, k * ph, (k + 1) * ph, hotel ? '#8b8a86' : claro, w < 2 ? [] : veces(n, j => obra.vano(hotel || j % 3 ? 'ventanal' : 'ventana', -m + (j + .5) * v, k * ph, v, ph + .25, { ...s, detalle: false })).flat()); if (w > 4 && (hotel || i % 2 === 0) && k) { obra.caja('muro', -m, m, k * ph - .12, k * ph + .1, 0, hotel ? 1.25 : .7, hotel ? '#c9c7c1' : claro); if (hotel) { obra.plano('vidrio', -m, m, k * ph + .1, k * ph + 1.05, 1.2, '#56646d'); obra.caja('liso', -m, m, k * ph + 1.05, k * ph + 1.1, 1.17, 1.23, '#3a3e42'); } } }
         continue;
       }
-      if (ficha || galpon || !aLaCalle(a, b)) { obra.plano(ciega, -m, m, 0, h, 0, ficha ? ficha.muro : ciega === 'ladrillo' ? '#ffffff' : claro); if (detalle) obra.caja('muro', -m, m, h, h + .06, -.2, .03, '#b3aea3'); continue; }
+      if (ficha || galpon || nave || !aLaCalle(a, b)) { obra.plano(ciega, -m, m, 0, h, 0, ficha ? ficha.muro : ciega === 'ladrillo' ? '#ffffff' : claro); if (detalle) obra.caja('muro', -m, m, h, h + .06, -.2, .03, '#b3aea3'); continue; }
       const s = fichaAlAzar(w, h, detalle); modelo ??= s; obra.fachada(F, { ...s, capa: modelo.capa, muro: modelo.muro, base: modelo.base, marco: modelo.marco, cornisa: modelo.cornisa, hoja: modelo.hoja, zocalo: modelo.zocalo, alero: modelo.alero });
     }
+    if (nave) { techar(obra, nave, h); continue; }
     const y = h - (torre || galpon ? .1 : .55); c.set(hotel ? '#8d8f90' : galpon ? uno(['#a3a29d', '#8d9196', '#b5b2aa']) : uno(TECHO)); // la terraza queda por debajo del parapeto
     for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(p, [])) for (const q of arriba(p[i], p[j], p[k])) { techos.pos.push(q.x, y, q.y); techos.uv.push(q.x / 7, q.y / 7); techos.col.push(c.r, c.g, c.b); }
     if (!galpon && area > 45) {
@@ -141,13 +146,13 @@ export async function levantar() {
     const o = copias(new THREE.BoxGeometry(1, 1, 1), blanco(), piedras); o.castShadow = o.receiveShadow = true; barrio.add(o);
   }
 
-  horizonte();
+  lejos(fondo, { grupo: barrio, capa, poligonos, cintas, pares, uNoche, chico });
 
   // ---------- Árboles ----------
   const a = [], libre = (x, z) => (x < -100 || x > 96.8 || z < -45.5 || z > 100);
   for (let i = 0; i < d.arboles.length; i += 2) a.push([d.arboles[i], d.arboles[i + 1]]);
   for (const [w, ...l] of d.calles) if (w === 8) { const p = pares(l); for (let i = 0; i < p.length - 1; i++) { const e = p[i + 1].clone().sub(p[i]), q = e.length(); e.divideScalar(q); for (let m = 9; m < q - 9; m += 8 + azar() * 9) { const s = azar() < .5 ? -1 : 1, x = p[i].x + e.x * m - e.y * s * (w / 2 + 1.1), z = p[i].y + e.y * m + e.x * s * (w / 2 + 1.1); if (libre(x, z)) a.push([x, z]); } } }
-  a.push([-118, 12, 1.9], [-110, 40], [-132, 66, 1.5], [106.3, 91, 1.7], [97, 96, 1.6], [106.2, 34], [106.2, -13], [106.3, 27]);
+  a.push(...ARBOLEDAS, [106.3, 91, 1.7], [97, 96, 1.6], [106.2, 34], [106.2, -13], [106.3, 27]);
   barrio.add(plantar(a));
 
   // ---------- Postes, cables y faroles ----------
@@ -163,23 +168,4 @@ export async function levantar() {
     const o = copias(new THREE.PlaneGeometry(24, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: luz, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), cabezas.map(p => ({ x: p.x, y: .03, z: p.z }))); charcos.add(o); charcos.visible = false;
     barrio.add(copias(new THREE.BoxGeometry(1, 1, 1), mFarol, cabezas), charcos);
   }
-}
-
-// El horizonte: manzanas simples, torres y arboledas hasta donde tapa la bruma. Inventado, para que la ciudad no se corte.
-function horizonte() {
-  const casas = [], torres = [], copas = [], G = .464, cs = Math.cos(G), sn = Math.sin(G), M = 104, N = 13, TE = ['#c2c1bb', '#9a5b47', '#adafb0', '#87584a', '#98968f', '#aaa79f', '#a08f80', '#b9b5ab', '#d6d3ca', '#c9c4b8'], TO = ['#d9d5cc', '#c9c1b2', '#d3c5b0', '#bfc4c8', '#a8674f', '#e4e1d9', '#b7b1a6'];
-  for (let i = -N; i <= N; i++) for (let j = -N; j <= N; j++) {
-    const X = (i * cs - j * sn) * M, Z = (i * sn + j * cs) * M, r = Math.hypot(X, Z); if (Math.max(Math.abs(X), Math.abs(Z)) < 470 || r > 1340) continue; const verde = azar() < .05, centro = .1 + .3 * Math.max(0, (-X - Z * .4) / r) + (r > 800 ? .12 : 0);
-    for (let p = 0; p < 4; p++) for (let q = 0; q < 4; q++) {
-      const a = (p - 1.5) * 22 + (azar() - .5) * 3, b = (q - 1.5) * 22 + (azar() - .5) * 3, x = X + a * cs - b * sn, z = Z + a * sn + b * cs; if (Math.max(Math.abs(x), Math.abs(z)) < 462) continue;
-      if (verde || azar() < .1) { copas.push({ x, y: 4.5, z, giro: azar() * 6, sx: 6 + azar() * 5, sy: 4.5 + azar() * 3, sz: 6 + azar() * 5, color: uno(['#4d6b35', '#5b7a3c', '#3f5c2e', '#688445']) }); if (verde) continue; }
-      if (azar() < centro * .42) { const h = 14 + azar() ** 2 * 46; torres.push({ x, y: h / 2, z, giro: -G, sx: 13 + azar() * 7, sy: h, sz: 12 + azar() * 9, color: uno(TO) }); }
-      else for (const s of [-5.4, 5.4]) { const h = 3.6 + azar() * (azar() < .3 ? 8 : 4); casas.push({ x: x + s * cs, y: h / 2, z: z + s * sn, giro: -G, sx: 9.5 + azar(), sy: h, sz: 15 + azar() * 6, color: uno(TE) }); }
-    }
-  }
-  const caja = new THREE.BoxGeometry(1, 1, 1), piel = n => { const m = new THREE.MeshStandardMaterial({ color: '#fff', roughness: .9 }); m.onBeforeCompile = s => { // ventanas por posición, algunas encendidas de noche
-    s.uniforms.uNoche = uNoche; s.vertexShader = 'varying vec3 vL, vQ;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvL = vec3(position.x * length(instanceMatrix[0].xyz), (instanceMatrix * vec4(transformed, 1.)).y, position.z * length(instanceMatrix[2].xyz)); vQ = vec3(abs(normal.x), normal.y, instanceMatrix[3].x);');
-    s.fragmentShader = 'varying vec3 vL, vQ; uniform float uNoche;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      float ven = 0.; vec2 cel = vec2((vQ.x > .5 ? vL.z : vL.x) / ${n ? '2.7' : '3.4'} + .5, vL.y / 3.05), fr = fract(cel); if (abs(vQ.y) < .5) { ven = step(.2, fr.x) * step(fr.x, .8) * step(.28, fr.y) * step(fr.y, .82); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.1, .13, .17), ven * .72); }`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1., .72, .4) * ven * uNoche * .9 * step(.66, fract(sin(dot(floor(cel) + floor(vQ.z), vec2(12.99, 78.23))) * 43758.5));'); }; m.customProgramCacheKey = () => 'horizonte' + n; return m; };
-  barrio.add(copias(caja, piel(0), casas), copias(caja, piel(1), torres), copias(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color: '#fff', roughness: 1, flatShading: true }), copas));
 }

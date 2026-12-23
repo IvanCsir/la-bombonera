@@ -3,8 +3,10 @@
 import * as THREE from 'three';
 import { HOYOS, azar, enU, lienzo } from './planta.js';
 import { ALTO, BARES, BOCA, DESCANSO, ESCALERA, FE, FS, PASEO, TAMBOR, adentroDe, dDentro, dFuera, uDe, uSalida } from './plano.js';
-import { Ambiente, COPA, COPA_BASE, MUEBLES, MUNDO, campeon, escudo, figura, it, lado, mirando, muralPuerto, rotulo, shield, tablero } from './interior.js';
+import { Ambiente, MUEBLES, MUNDO, campeon, escudo, it, lado, mirando, muralPuerto, rotulo, shield, tablero } from './interior.js';
 import { mural, remeraEn } from './obra.js';
+import { ponerCopa } from './copas.js';
+import { ponerEstatua } from './estatuas.js';
 
 export const salas = [], LUGARES = {};
 export const S = .06;                           // el piso de adentro, apenas más alto que la vereda
@@ -15,7 +17,6 @@ export const ORO = '#e0a92a', AZUL = '#1b45a0', MARINO = '#111a33';
 const enCero = u => adentroDe(FS, enU(u, 20).x, enU(u, 20).z)[0];
 const uEnX = x => { let a = PASEO.u1 - .01, b = .3; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (enCero(m) < x) a = m; else b = m; } return a; };
 export const remera = lienzo(256, 300, c => remeraEn(c, 128, 8, 240, 0)), remeraB = lienzo(256, 300, c => remeraEn(c, 128, 8, 240, 1));
-export const DORADO = { color: '#e0a83a', metal: 1, rugoso: .28 }, PLATA = { color: '#d5d9de', metal: 1, rugoso: .22 }, BRONCE = { color: '#94744c', metal: .65, rugoso: .4 };
 const NEGRO = '#15171b', MADERA = '#b98f5e';
 
 // Una vitrina de vidrio con su copa
@@ -52,8 +53,8 @@ const hall = new Ambiente('El hall', { arriba: '#b9ad98', abajo: '#8f7f68', fuer
   for (const [l, v] of Object.entries(A)) for (const [an, rival, m, z] of v) { a.enMuro(l, z, 3.2, 2.95, 5.95, campeon(an, rival, m), { z: .07, emite: .12 }); a.cajaEn(l, z - 1.68, z + 1.68, 2.87, 6.03, 0, .06, 'liso', '#8d6a24'); }
   a.enMuro('x1', -14.1, 2.5, 2.95, 5.95, shield, { z: .08, emite: .1 }); for (const l of ['x0', 'x1']) a.enMuro(l, -12.2, 6.6, 6.55, 7.15, rotulo('CAMPEONES DEL MUNDO', { w: 1400, h: 128, color: '#b8842a' }), { z: .06, emite: .2 });
   // vitrinas y molinetes
-  const cajas = [], copas = [], pies = []; for (const s of [-1, 1]) for (const z of [-12.6, -9]) { cajas.push(it(FE, s * 5, S, z, -s * Math.PI / 2)); for (const d of [-.36, .36]) { vitrina(a, FE, s * 5, z + d, S + 1.08, .62, 1.05); pies.push(it(FE, s * 5, S + 1.08, z + d)); copas.push(it(FE, s * 5, S + 1.22, z + d)); } }
-  a.poner(MUEBLES.negro(), cajas); a.poner(COPA, copas, DORADO); a.poner(COPA_BASE, pies, { color: '#17120d' });
+  const cajas = [], copas = [[], []]; for (const s of [-1, 1]) for (const z of [-12.6, -9]) { cajas.push(it(FE, s * 5, S, z, -s * Math.PI / 2)); for (const d of [-.36, .36]) { vitrina(a, FE, s * 5, z + d, S + 1.08, .62, 1.05); copas[d < 0 ? 0 : 1].push(it(FE, s * 5, S + 1.09, z + d, -s * Math.PI / 2, d < 0 ? { sx: .8, sy: .8, sz: .8 } : { sx: 1.08, sy: 1.08, sz: 1.08 })); } }
+  a.poner(MUEBLES.negro(), cajas); ponerCopa(a, 'libertadores', copas[0]); ponerCopa(a, 'intercontinental', copas[1]); // las que hacen campeón del mundo
   a.poner(MUEBLES.molinete(), [-5.2, -4, -2.8, 2.6, 3.8, 5].map(x => it(FE, x, S, 1)));
   a.poner(MUEBLES.cesto(), [it(FE, -3.9, S, B + .4), it(FE, 3.9, S, B + .4)]);
   LUGARES.hall = [FE, [0, S + 1.66, -.6], [0, 3.6, -16], 'El hall', 'La entrada principal, de cara al mural'];
@@ -75,7 +76,7 @@ const hall = new Ambiente('El hall', { arriba: '#b9ad98', abajo: '#8f7f68', fuer
   a.poner(MUEBLES.gerente('#1c2f5e'), [it(FE, 4.4, S, -22.2, -Math.PI / 2), it(FE, 4.4, S, -20, -Math.PI / 2)]);
   // jardín vertical y la vitrina de la pared
   a.cajaEn('z0', -1.1, 2.4, .35, 2.95, 0, .09, 'hojas', '#c4e0a0'); a.enMuro('z0', .65, 1.25, .95, 2.45, shield, { z: .13, emite: .15 });
-  const F = lado(FE, 'x0', -3.9); o.en(F).caja('liso', 16.7, 20, .85, 2.35, 0, .03, '#1a1c20'); o.caja('led', 16.8, 19.9, 2.25, 2.29, .03, .28, '#ffe2b0'); o.caja('madera', 16.7, 20, .75, .87, 0, .38, '#7d5a38'); o.plano('cristal', 16.7, 20, .87, 2.35, .37, '#ffffff'); a.poner(COPA, [17.1, 17.75, 18.4, 19.05, 19.65].map((x, i) => it(F, x, .87, .2, 0, { sx: .8, sz: .8, sy: .9 + i % 2 * .25 })), PLATA);
+  const F = lado(FE, 'x0', -3.9); o.en(F).caja('liso', 16.7, 20, .85, 2.35, 0, .03, '#1a1c20'); o.caja('led', 16.8, 19.9, 2.25, 2.29, .03, .28, '#ffe2b0'); o.caja('madera', 16.7, 20, .75, .87, 0, .38, '#7d5a38'); o.plano('cristal', 16.7, 20, .87, 2.35, .37, '#ffffff'); [['torneo', 1.1], ['recopa', .9], ['libertadores', .8], ['sudamericana', .72], ['torneo', 1.1]].forEach(([c, e], i) => ponerCopa(a, c, [it(F, 17.08 + i * .64, .87, .19, 0, { sx: e, sy: e, sz: e })]));
   a.poner(MUEBLES.matafuego(), [it(FE, 4.95, S, -16.7)]);
   LUGARES.recepcion = [FE, [-1.9, S + 1.66, -17.2], [3, 1.35, -22.6], 'La recepción', 'Entre el hall y el paseo'];
   anotar(a);
@@ -128,9 +129,10 @@ export const uSale = [uEnX(3), uEnX(-4.6)], uSube = [.4595, ESCALERA.u0], uMuseo
   const T1 = [['La cancha', ['Inaugurada en 1940', 'Brandsen 805, La Boca', 'Tres bandejas y los palcos']], ['El barrio', ['El Riachuelo y el puerto', 'Conventillos de chapa', 'Fundado el 3 de abril de 1905']], ['Los colores', ['Azul y oro, por la bandera', 'de un barco sueco que', 'entró al puerto']], ['El nombre', ['«La Bombonera», por su', 'parecido con una caja', 'de bombones']], ['El Mundo', ['1977', '2000', '2003']]];
   [8, 17, 26, 48, 58].forEach((i, k) => { const u = uDeCelda(i), F = marcoU(u, dDentro(u) + .3, 1), a = salaDe(u); a.obra.en(F).caja('liso', -.62, .62, S, 2.62, -.06, .06, '#0c1838'); a.cartel(F, -.56, .56, .5, 2.47, .07, tablero(T1[k][0], T1[k][1]), .35); });
   [3, 12, 22, 30, 52, 64].forEach(i => { const u = uDeCelda(i), F = marcoU(u, dDentro(u), 1), a = salaDe(u); a.obra.en(F).caja('liso', -.5, .5, .5, 2.6, 0, .08, '#07080a'); a.cartel(F, -.46, .46, .55, 2.55, .085, lienzo(256, 560, (c, w, h) => { mural(c, 0, 0, w, h); c.fillStyle = 'rgba(8,24,70,.55)'; c.fillRect(0, 0, w, h); escudo(c, w / 2, h * .45, h * .36); }), 1.5); });
-  [[6, 'saluda'], [15, 'arriba'], [24, 'corre'], [47, 'jarra'], [56, 'saluda'], [66, 'arriba']].forEach(([i, pose]) => { const u = uDeCelda(i), F = marcoU(u, medio(u, .27), 1), a = salaDe(u), o = a.obra.en(F); o.caja('piedra', -.55, .55, S, .72, -.55, .55, '#b9ab94'); o.caja('liso', -.6, .6, S, .14, -.6, .6, '#23262c'); o.caja('metal', -.25, .25, .34, .52, .55, .56, '#caa24a'); a.poner(figura(pose), [it(F, 0, .72, 0, -.2, { sx: 1.12, sy: 1.12, sz: 1.12 })], BRONCE); });
-  [10, 11, 19, 20, 27, 28, 50, 51, 60, 62].forEach((i, k) => { const u = uDeCelda(i), F = marcoU(u, medio(u, .24), 1), a = salaDe(u); sumar(u, 'pie', it(F, 0, S, 0)); vitrina(a, F, 0, 0, S + 1.08, .56, 1); sumar(u, 'base', it(F, 0, S + 1.08, 0)); sumar(u, k % 3 ? 'oro' : 'plata', it(F, 0, S + 1.22, 0)); });
-  for (const [a, m] of piezas) { a.poner(MUEBLES.pedestal(), m.pie ?? []); a.poner(COPA_BASE, m.base ?? [], { color: '#17120d' }); a.poner(COPA, m.oro ?? [], DORADO); a.poner(COPA, m.plata ?? [], PLATA); }
+  [[6, 'riquelme'], [15, 'palermo'], [24, 'maradona'], [47, 'guillermo'], [56, 'rojas'], [66, 'gatti']].forEach(([i, quien]) => { const u = uDeCelda(i), F = marcoU(u, medio(u, .27), 1), a = salaDe(u), o = a.obra.en(F); o.caja('piedra', -.55, .55, S, .72, -.55, .55, '#b9ab94'); o.caja('liso', -.6, .6, S, .14, -.6, .6, '#23262c'); ponerEstatua(a, F, quien, [0, .72, 0], -.12, 1.12, [.9, .3, .56, .558]); });
+  const VITRINAS = [['libertadores', .76, ['LIBERTADORES', '1977']], ['intercontinental', 1.05, ['INTERCONTINENTAL', '1977']], ['libertadores', .76, ['LIBERTADORES', '2000']], ['intercontinental', 1.05, ['INTERCONTINENTAL', '2000']], ['libertadores', .76, ['LIBERTADORES', '2003']], ['intercontinental', 1.05, ['INTERCONTINENTAL', '2003']], ['sudamericana', .95, ['SUDAMERICANA', '2005']], ['recopa', 1.08, ['RECOPA', '2006']], ['libertadores', .76, ['LIBERTADORES', '2007']], ['torneo', 1.15, ['TORNEO APERTURA', '2011']]];
+  [10, 11, 19, 20, 27, 28, 50, 51, 60, 62].forEach((i, k) => { const u = uDeCelda(i), F = marcoU(u, medio(u, .24), 1), a = salaDe(u); sumar(u, 'pie', it(F, 0, S, 0)); vitrina(a, F, 0, 0, S + 1.08, .56, 1); const [c, e, t] = VITRINAS[k]; ponerCopa(a, c, [it(F, 0, S + 1.09, 0, 0, { sx: e, sy: e, sz: e })]); a.cartel(F, -.25, .25, .72, .92, .318, rotulo(t, { w: 640, h: 256, color: '#ffffff', fondo: '#17398a', ancho: .9 }), .2); });
+  for (const [a, m] of piezas) { a.poner(MUEBLES.pedestal(), m.pie ?? []); }
   { // el corazón pintado
     const u = uDeCelda(40), F = marcoU(u, medio(u, .27), 1), a = salaDe(u), s = new THREE.Shape(); s.moveTo(0, -.85); s.bezierCurveTo(-1.5, .15, -.85, 1.15, 0, .5); s.bezierCurveTo(.85, 1.15, 1.5, .15, 0, -.85); const g = new THREE.ExtrudeGeometry(s, { depth: .3, bevelEnabled: true, bevelSize: .14, bevelThickness: .14, bevelSegments: 5, curveSegments: 18 }).translate(0, 0, -.15), uv = g.attributes.uv, q = g.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, q.getX(i) / 2.6 + .5, q.getY(i) / 2.4 + .45);
     a.obra.en(F).caja('liso', -.6, .6, S, .55, -.5, .5, '#e8e6e0'); a.poner(g, [it(F, 0, 1.62, 0)], { mapa: lienzo(512, 512, (c, w, h) => mural(c, 0, 0, w, h)), rugoso: .25 });

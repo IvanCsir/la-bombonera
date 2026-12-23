@@ -10,9 +10,9 @@ export const FONDO = 38;                     // profundidad nominal de la tribun
 // Las tres bandejas: d0-d1 profundidad, h0-h1 altura del primer y último escalón, n filas.
 // Las alturas y la cantidad de filas son aproximadas, tomadas de fotos.
 export const BANDEJAS = [
-  { d0: 1, d1: 15.4, h0: 1.6, h1: 7.6, n: 17, color: '#275fc8', nombre: 'primera bandeja' },
-  { d0: 12.2, d1: 25.6, h0: 11, h1: 19.4, n: 16, color: '#ffce00', nombre: 'segunda bandeja' },
-  { d0: 21, d1: 36.4, h0: 22, h1: 33, n: 19, color: '#275fc8', nombre: 'tercera bandeja' },
+  { d0: 1, d1: 15.4, h0: 1.6, h1: 7.6, n: 17, color: '#0827a0', nombre: 'primera bandeja' },
+  { d0: 12.2, d1: 25.6, h0: 11, h1: 19.4, n: 16, color: '#ffdd00', nombre: 'segunda bandeja' },
+  { d0: 21, d1: 36.4, h0: 22, h1: 33, n: 19, color: '#0827a0', nombre: 'tercera bandeja' },
 ];
 for (const b of BANDEJAS) { b.w = (b.d1 - b.d0) / b.n; b.alza = (b.h1 - b.h0) / (b.n - 1); b.y = k => b.h0 + k * b.alza; b.d = k => b.d0 + k * b.w; }
 export const CIMA = 34.6;
@@ -62,17 +62,21 @@ const nE = Math.round(LARGO / 13);
 export const ESCALERAS = Array.from({ length: nE }, (_, i) => (i + .5) / nE);
 export const ANCHO_ESC = .65 / LARGO;
 export const enEscalera = u => Math.abs((u * nE) % 1 - .5) / nE < ANCHO_ESC;
+export const PANTALLA = .113; // el medio de la Natalio Pescia: ahí van la pantalla y, debajo, el 12
 export const sector = ({ nx }) => nx < -.75 ? 'norte' : nx > .75 ? 'sur' : 'platea';
 
-// Barre un perfil por toda la U. Cada tramo es [d, h, v, d', h', v'] y no comparte vértices con el siguiente.
-export function barrer(tramos, us = U.map(u => 1 - u)) {
+export const enPlatea = i => sector({ nx: (EST[i][2] + EST[i - 1][2]) / 2 }) === 'platea'; // el tramo entre las estaciones i-1 e i
+export const FRENTE = [[-.16, .42, .5], [.42, 1, 1.05]]; // los dos escalones que llegan hasta la reja o la tela: de d a d, y su altura
+
+// Barre un perfil por toda la U, o por los tramos que valen. Cada tramo es [d, h, v, d', h', v'] y no comparte vértices con el siguiente.
+export function barrer(tramos, us = U.map(u => 1 - u), vale = () => true) {
   const pos = [], uv = [], idx = [], n = EST.length;
   for (const [d0, h0, v0, d1, h1, v1] of tramos) {
     const base = pos.length / 3;
     for (let i = 0; i < n; i++) {
       const a = punto(i, d0), b = punto(i, d1);
       pos.push(a[0], h0, a[1], b[0], h1, b[1]); uv.push(us[i], v0, us[i], v1);
-      if (i) { const k = base + i * 2; idx.push(k - 2, k, k - 1, k - 1, k, k + 1); }
+      if (i && vale(i)) { const k = base + i * 2; idx.push(k - 2, k, k - 1, k - 1, k, k + 1); }
     }
   }
   const g = new THREE.BufferGeometry();
@@ -97,10 +101,14 @@ export function copias(geo, mat, lista) {
 }
 export const giroHacia = (nx, nz) => Math.atan2(nx, nz); // el +z local apunta a (nx, nz)
 
-// Donde el piso se abre: la escotilla del túnel, junto a la línea, y la escalera que baja del paseo a los vestuarios.
+// Donde el piso se abre: la boca del túnel, en la mitad de la cancha, y la escalera que baja del paseo a los vestuarios.
 export const PASEO_MEDIO = { d: 12, x: -2.8 };
 let uM = .5; { let a = .3, b = .7; const sube = enU(a, PASEO_MEDIO.d).x < enU(b, PASEO_MEDIO.d).x; for (let i = 0; i < 40; i++) { uM = (a + b) / 2; if ((enU(uM, PASEO_MEDIO.d).x < PASEO_MEDIO.x) === sube) a = uM; else b = uM; } }
 PASEO_MEDIO.u = uM; PASEO_MEDIO.z = enU(uM, PASEO_MEDIO.d).z;
-export const HOYOS = [[3.5, 9.05, 36.35, 38.15], [-4.2, -1.4, 45.7, PASEO_MEDIO.z]];
-export const BANCOS = [[-16.8, -6.6], [12.6, 22.8]]; // los bancos de suplentes, de x a x
+export const HOYOS = [[-1.21, 3.05, 36.35, 38.15], [-4.2, -1.4, 45.7, PASEO_MEDIO.z]];
+export const BANCOS = [[-12.8, -6.2], [6.2, 12.8]]; // los bancos de suplentes, de x a x: del lado de los palcos, a cada lado de la mitad de la cancha
+export const FOSO = { x0: -57.1, x1: 55.7, z0: -36.5, z1: -39.1, alto: 2.3 }; // el hueco que corre bajo toda la platea baja
+// y a los costados de los bancos, los palcos a nivel del campo: de x a x, con el piso de sus dos filas
+export const BAJOS = [[FOSO.x0, BANCOS[0][0]], [BANCOS[1][1], FOSO.x1]].flatMap(([a, b]) => Array.from({ length: 10 }, (_, i) => [a + (b - a) * i / 10, a + (b - a) * (i + 1) / 10])), FILAS_BAJAS = [[.22, FOSO.z0 - .78], [.45, FOSO.z0 - 1.78]];
+export const palcoBajo = x => BAJOS.findIndex(([a, b]) => x > a && x < b);
 export const enHoyo = p => Math.abs(p.y) < .3 && HOYOS.some(([a, b, c, d]) => p.x > a && p.x < b && p.z > c && p.z < d);

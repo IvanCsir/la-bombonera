@@ -62,7 +62,7 @@ function mHojas(map) {
 export function plantar(lista, cerca = 175) {
   const g = new THREE.Group(), hojas = [ramita(false), ramita(true)].map(mHojas), corteza = [['#8d8672', { mugre: 1.1, chorreo: .1, base: .2, relieve: 1.6, escala: .25 }], ['#6d6050', { mugre: .8, chorreo: .7, base: .2, relieve: 2, escala: .22 }]].map(([color, d]) => envejecer(new THREE.MeshStandardMaterial({ color, roughness: 1 }), d));
   const ESPECIES = [{ tronco: 3.1, copa: 5.2, abre: .78 }, { tronco: 2.6, copa: 4.4, abre: .66, compuesta: true }], grupos = new Map();
-  for (const [x, z, t = 1] of lista) { const e = t > 1.3 || azar() < .45 ? 0 : 1, k = [e, Math.floor(azar() * 3), Math.hypot(x, z) > cerca ? 1 : 0].join(), s = t * (.8 + azar() * .35), v = .82 + azar() * .3; (grupos.get(k) ?? grupos.set(k, []).get(k)).push({ x, y: 0, z, giro: giro(), incl: (azar() - .5) * .07, sx: s, sy: s * (.92 + azar() * .18), sz: s, color: `rgb(${Math.round(225 * v)},${Math.round(225 * v)},${Math.round(200 * v)})` }); }
+  for (const [x, z, t = 1] of lista) { const e = t > 1.3 || azar() < .45 ? 0 : 1, k = [e, Math.floor(azar() * 3), Math.hypot(x, z) > cerca ? 1 : 0].join(), s = t * (.8 + azar() * .35), v = .82 + azar() * .3; (grupos.get(k) ?? grupos.set(k, []).get(k)).push({ x, y: 0, z, giro: giro(), incl: (azar() - .5) * .07, sx: s, sy: s * (.92 + azar() * .18), sz: s, color: `rgb(${Math.round(176 * v)},${Math.round(182 * v)},${Math.round(165 * v)})` }); }
   for (const [k, l] of grupos) { const [e, , lejos] = k.split(',').map(Number), { madera, hojas: h } = ejemplar(ESPECIES[e], lejos), a = copias(madera, corteza[e], l.map(({ color, ...o }) => o)), b = copias(h, hojas[e], l); a.castShadow = b.castShadow = a.receiveShadow = b.receiveShadow = true; g.add(a, b); }
   return g;
 }

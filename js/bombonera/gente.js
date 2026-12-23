@@ -3,9 +3,9 @@
 // en los grupos que rodean a la cámara, una figura intermedia; a lo lejos, la más simple. Lo que está fuera de cuadro no se dibuja.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { PISOS, PLATEA_BAJA } from './palcos.js';
+import { PISOS, PLATEA_BAJA, TORRES } from './palcos.js';
 import { enBoca } from './tribunas.js';
-import { BANDEJAS, azar, copias, enEscalera, giroHacia, recorrido } from './planta.js';
+import { BAJOS, FILAS_BAJAS, BANDEJAS, azar, copias, enEscalera, giroHacia, recorrido, FRENTE, sector } from './planta.js';
 
 export const salto = { t: { value: 0 }, fuerza: { value: 1 } };
 const ojo = { value: new THREE.Vector3(0, 1e4, 0) }, RADIO = 8.5, CUPO = 320, GRUPOS = 14, CERCA = 8, grupos = [], cercanos = [], ROPA = ['#0f378f', '#0f378f', '#133f9f', '#0b2866', '#ffc629', '#ffc629', '#f0b010', '#e9edf5', '#1c2233'];
@@ -85,7 +85,7 @@ export function llenar(ralo) {
     a.receiveShadow = b.receiveShadow = true; todos.add(a, b); grupos.push({ a, b, lista });
   };
   const filas = [...Array.from({ length: PLATEA_BAJA.n }, (_, k) => [PLATEA_BAJA.y + k * PLATEA_BAJA.alza, PLATEA_BAJA.z - (k + .5) * PLATEA_BAJA.w]), ...PISOS.flatMap(([y, z]) => [[y, z - .5], [y, z - 1.5]])];
-  for (let g = 0; g < 4; g++) { const l = []; for (const [y, z] of filas) for (let x = -56.5 + g * 28; x < -28.5 + g * 28; x += paso * 1.15) if (azar() < .85) l.push(uno(x, y, z, 0)); agregar(l); }
+  for (let g = 0; g < 4; g++) { const l = []; for (const [y, z] of filas) for (let x = -56.5 + g * 28; x < -28.5 + g * 28; x += paso * 1.15) if (azar() < .85) l.push(uno(x, y, z, 0)); for (const [a, b] of BAJOS) if (a >= -58 + g * 28 && a < -30 + g * 28) for (const [y, z] of FILAS_BAJAS) for (let i = 0; i < 5; i++) if (azar() < .8) l.push(uno(a + .3 + (i + .5) * (b - a - .6) / 5, y, z, 0)); agregar(l); }
   for (const [t, b] of BANDEJAS.entries()) {
     const partes = Array.from({ length: GRUPOS }, () => []);
     for (let k = 0; k < b.n; k++) {
@@ -96,8 +96,10 @@ export function llenar(ralo) {
         partes[Math.min(GRUPOS - 1, Math.floor(p.u * GRUPOS))].push(uno(p.x, b.y(k), p.z, giroHacia(-p.nx, -p.nz)));
       }
     }
+    if (!t) for (const [d, , y] of FRENTE) { const r = recorrido(d + .3); for (let x = .2; x < r.L; x += paso) { const p = r.en(x + (azar() - .5) * .16); if (sector(p) === 'platea' && azar() < .93) partes[Math.min(GRUPOS - 1, Math.floor(p.u * GRUPOS))].push(uno(p.x, y, p.z, giroHacia(-p.nx, -p.nz))); } } // los que se apoyan en la reja
     partes.forEach(agregar);
   }
+  { const l = []; for (const x of TORRES.xs) for (const y of TORRES.pisos) for (const d of [.4, 1.4]) for (let q = x - 4; q < x + 4.1; q += paso * 1.15) if (Math.abs(q - x) > .3 && azar() < .85) l.push(uno(q, y, TORRES.z - d, 0)); agregar(l); }
   return todos;
 }
 

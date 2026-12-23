@@ -8,7 +8,7 @@ const POSICION = `
   vec3 pos(vec2 p) { vec4 q = uInv * vec4(vec3(p, texture2D(tFondo, p).x) * 2. - 1., 1.); return q.xyz / q.w; }`;
 
 export function revelado(renderer, chico) {
-  const gl = renderer.extensions; if (!gl.has('EXT_color_buffer_float') && !gl.has('EXT_color_buffer_half_float')) return { dibujar: (e, c) => renderer.render(e, c), contacto: () => {} };
+  const gl = renderer.extensions; if (!gl.has('EXT_color_buffer_float') && !gl.has('EXT_color_buffer_half_float')) return { dibujar: (e, c) => renderer.render(e, c), contacto: () => {}, afuera: () => {} };
   const escenaTela = new THREE.Scene(), ojo = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), tela = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); tela.frustumCulled = false; escenaTela.add(tela);
   const foto = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: chico ? 2 : 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) });
   const rincon = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false });
@@ -32,16 +32,16 @@ export function revelado(renderer, chico) {
     }`,
   });
   const mFinal = new THREE.ShaderMaterial({
-    depthTest: false, depthWrite: false, uniforms: { ...comun, tFoto: { value: foto.texture }, tRincon: { value: rincon.texture }, uPaso: { value: new THREE.Vector2() }, uFuerza: { value: 1 } }, vertexShader: VERTICE,
+    depthTest: false, depthWrite: false, uniforms: { ...comun, tFoto: { value: foto.texture }, tRincon: { value: rincon.texture }, uPaso: { value: new THREE.Vector2() }, uFuerza: { value: 1 }, uAfuera: { value: 1 } }, vertexShader: VERTICE,
     fragmentShader: POSICION + `
-    uniform sampler2D tFoto, tRincon; uniform vec2 uPaso; uniform float uFuerza;
+    uniform sampler2D tFoto, tRincon; uniform vec2 uPaso; uniform float uFuerza, uAfuera;
     void main() {
       float z = pos(u).z, s = 0., w = 0.;
       for (int i = -2; i < 2; i++) for (int j = -2; j < 2; j++) { vec2 q = u + (vec2(float(i), float(j)) + .5) * uPaso; float k = 1. / (.02 + abs(pos(q).z - z) / (1. - z * .02)); s += texture2D(tRincon, q).r * k; w += k; }
       vec3 c = texture2D(tFoto, u).rgb; float o = mix(1., s / w, uFuerza);
       gl_FragColor = vec4(c * mix(vec3(o), vec3(1.), c * (1. - o) * .5), 1.);
       #include <tonemapping_fragment>
-      { vec3 k = clamp(gl_FragColor.rgb, 0., 1.); k = pow(k, vec3(1.2)) * 1.08; k = mix(vec3(dot(k, vec3(.2126, .7152, .0722))), k, 1.2); gl_FragColor.rgb = max(k, 0.); } // un poco más de contraste y color
+      { vec3 k = clamp(gl_FragColor.rgb, 0., 1.); k = pow(k, vec3(mix(1.2, 1.32, uAfuera))) * mix(1.08, 1.12, uAfuera); k = mix(vec3(dot(k, vec3(.2126, .7152, .0722))), k, mix(1.2, 1.3, uAfuera)); gl_FragColor.rgb = max(k, 0.); } // un poco más de contraste y color; al aire libre, los de una foto a pleno sol
       #include <colorspace_fragment>
       gl_FragColor.rgb += (fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) - .5) / 255.;
     }`,
@@ -49,7 +49,7 @@ export function revelado(renderer, chico) {
   const t = new THREE.Vector2(); let con = true;
   const pasar = (m, destino) => { tela.material = m; renderer.setRenderTarget(destino); renderer.render(escenaTela, ojo); };
   return {
-    contacto(v) { con = v; },
+    contacto(v) { con = v; }, afuera(v) { mFinal.uniforms.uAfuera.value = v; },
     dibujar(escena, camara) {
       renderer.getDrawingBufferSize(t);
       if (foto.width !== t.x || foto.height !== t.y) { foto.setSize(t.x, t.y); rincon.setSize(Math.ceil(t.x / 2), Math.ceil(t.y / 2)); mRincon.uniforms.uPaso.value.set(1 / t.x, 1 / t.y); mFinal.uniforms.uPaso.value.set(1 / rincon.width, 1 / rincon.height); }

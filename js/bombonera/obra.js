@@ -89,7 +89,7 @@ export class Obra {
     const m = capa === 'muro' ? 'muro' : 'liso';
     for (const h of huecos) {
       const { x0: a, x1: b, b: [bl, br], t: [tl, tr] } = h, f = -(h.f ?? fondo);
-      if (bl > .01) this.cuad(m, [a, bl, 0], [b, br, 0], [b, br, f], [a, bl, f], color); this.cuad(m, [a, tl, f], [b, tr, f], [b, tr, 0], [a, tl, 0], color);
+      if (bl > .01 && !h.sinPie) this.cuad(m, [a, bl, 0], [b, br, 0], [b, br, f], [a, bl, f], color); if (!h.sinDintel) this.cuad(m, [a, tl, f], [b, tr, f], [b, tr, 0], [a, tl, 0], color);
       if (!h.sigue) this.cuad(m, [a, bl, 0], [a, bl, f], [a, tl, f], [a, tl, 0], color); if (!h.viene) this.cuad(m, [b, br, f], [b, br, 0], [b, tr, 0], [b, tr, f], color);
     }
   }

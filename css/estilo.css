@@ -55,6 +55,15 @@ a{color:inherit;text-underline-offset:.18em}
 .otros li+li{box-shadow:0 -1px 0 rgba(141,181,242,.35)}
 .otros a{font:700 1.1rem Anybody,sans-serif;font-stretch:95%;color:var(--oro)}
 
+/* El álbum */
+.figuritas{background:var(--marino);padding:clamp(3rem,7vw,5.5rem) 0}
+.figuritas .ancho{display:grid;grid-template-columns:5fr 6fr;gap:clamp(1.8rem,5vw,4rem);align-items:center}
+.figuritas ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.1rem}
+.figuritas li:first-child{grid-column:1/-1;width:62%;justify-self:center}
+.figuritas li a{display:block;background:#fff;color:var(--marino);padding:6px 6px 0;border-radius:4px;text-align:center;text-decoration:none;font:800 1.2rem/2.2rem Anybody,sans-serif;font-stretch:110%}
+.figuritas img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}
+@media (max-width:760px){.figuritas .ancho{grid-template-columns:1fr}}
+
 /* Las camisetas */
 .ropa{background:#d3deef;color:var(--marino);padding:clamp(3rem,7vw,5.5rem) 0}
 .ropa :focus-visible{outline-color:var(--azul)}

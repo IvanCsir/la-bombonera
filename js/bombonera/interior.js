@@ -34,7 +34,7 @@ const FRAGMENTO = `
     vec3 n = normalize(vN), v = normalize(cameraPosition - vP); if (dot(n, v) < 0.) n = -n;
     vec3 c = uColor * vC;
     #ifdef CON_MAPA
-      vec4 m = texture2D(tMapa, vU); if (m.a < .4) discard; c *= m.rgb;
+      vec4 m = texture2D(tMapa, vU); if (m.a < CORTE) discard; c *= m.rgb;
     #endif
     #ifdef LISTON
       { float f = fract(vU.x / LISTON), b = abs(f - .5) * 2., k = 1. - smoothstep(.25, .9, fwidth(vU.x) / LISTON);
@@ -61,7 +61,14 @@ const FRAGMENTO = `
     }
     float fr = pow(1. - nv, 4.) * (1. - rug);
     vec3 fin = c * (1. - uMetal) * dif + min(esp, vec3(6.)) + (f0 * (.35 + uMetal) + fr * .5) * mix(uAbajo, uArriba, r.y * .5 + .5) * uDia * (1. - rug * .6) + c * uEmite;
-    gl_FragColor = vec4(fin, 1.);
+    #ifdef PULIDO
+      { float g = atan(r.x, r.z), t = pow(.5 + .5 * sin(g * 3. + .6), 9.) * smoothstep(-.35, .1, r.y) * smoothstep(1., .55, r.y) + smoothstep(.62, .8, r.y) * .75 + .16 * smoothstep(-.1, -.5, r.y); fin += c * c * t * .95; } // paños de luz, como en una vitrina
+    #endif
+    #ifdef FUNDIDO
+      gl_FragColor = vec4(fin, m.a);
+    #else
+      gl_FragColor = vec4(fin, 1.);
+    #endif
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
@@ -86,13 +93,13 @@ const SIGNO = { z0: 1, z1: -1, x0: -1, x1: 1 }; // cada pared de un cuarto tiene
 export const lado = (F, l, v) => { const e = l[0] === 'x', n = { z0: [F.nx, F.nz], z1: [-F.nx, -F.nz], x0: [F.tx, F.tz], x1: [-F.tx, -F.tz] }[l]; return mirando(F.x + (e ? F.tx : F.nx) * v, F.z + (e ? F.tz : F.nz) * v, ...n); };
 
 export class Ambiente {
-  constructor(nombre, { arriba = '#8d8375', abajo = '#5d5449', fuerza = .35, siempre = false } = {}) {
+  constructor(nombre, { arriba = '#8d8375', abajo = '#5d5449', fuerza = .35, siempre = false, vidrio = ['#a9bcc4', .1] } = {}) {
     const l = f => Array.from({ length: MAX }, f);
     this.u = {
       uA: { value: l(() => new THREE.Vector4(0, -99, 0, 0)) }, uB: { value: l(() => new THREE.Vector4(0, -99, 0, 1)) }, uL: { value: l(() => new THREE.Color(0, 0, 0)) },
       uN: { value: 0 }, uArriba: { value: new THREE.Color(arriba).multiplyScalar(fuerza) }, uAbajo: { value: new THREE.Color(abajo).multiplyScalar(fuerza) }, uDia: { value: 1 }, tRuido: { value: ruido },
     };
-    this.nombre = nombre; this.siempre = siempre; this.grupo = new THREE.Group(); this.obra = new Obra(); this.luces = []; this.tubos = [];
+    this.nombre = nombre; this.vidrio = vidrio; this.siempre = siempre; this.grupo = new THREE.Group(); this.obra = new Obra(); this.luces = []; this.tubos = [];
   }
   // Una luz de a hasta b. ver: ancho de la tira que se dibuja; dia: es luz de afuera y depende de la hora
   luz(F, a, b, fuerza, color = '#fff1dc', { tam = .35, ver = .1, dia = false } = {}) {
@@ -107,7 +114,7 @@ export class Ambiente {
     for (const l of ['z0', 'z1', 'x0', 'x1']) {
       if (sin.includes(l)) continue; const s = SIGNO[l], [a, b] = l[0] === 'x' ? [z0, z1] : [x0, x1]; o.en(this.muro(l));
       for (const [ya, yb, capa, color] of muros[l] ?? muros.todos) {
-        const h = (vanos[l] ?? []).map(([p, q, alto, d = y0]) => ({ x0: Math.min(s * p, s * q), x1: Math.max(s * p, s * q), b: Math.max(ya, d), t: Math.min(yb, y0 + alto) })).filter(h => h.t > h.b + .001).map(h => ({ ...h, b: [h.b, h.b], t: [h.t, h.t] }));
+        const h = (vanos[l] ?? []).map(([p, q, alto, d = y0]) => ({ x0: Math.min(s * p, s * q), x1: Math.max(s * p, s * q), b: Math.max(ya, d), t: Math.min(yb, y0 + alto), sinPie: ya > d + .001, sinDintel: yb < y0 + alto - .001 })).filter(h => h.t > h.b + .001).map(h => ({ ...h, b: [h.b, h.b], t: [h.t, h.t] }));
         o.pared(capa, Math.min(s * a, s * b), Math.max(s * a, s * b), ya, yb, color, h, fondo);
       }
     }
@@ -122,12 +129,12 @@ export class Ambiente {
     for (let i = 0; i < n; i++) { const y = ya + i * dy, z = za + i * dz; o.plano(capa, x0, x1, y, y + dy, z, color); if (i < n - 1) o.cuad(capa, [x0, y + dy, z + dz], [x1, y + dy, z + dz], [x1, y + dy, z], [x0, y + dy, z], color); if (nariz) o.caja('liso', x0, x1, y + dy, y + dy + .006, z, z + .05, nariz); }
   }
   caño(F, puntos, r = .022) { const p = puntos.map(q => aMundo(F, q)); for (let i = 1; i < p.length; i++) this.tubos.push(hueso(p[i - 1], p[i], r, r, 8)); return this; }
-  mat({ mapa, rugoso = .6, metal = 0, emite = 0, color = '#fff', liston = 0, tablas = false, colores = false } = {}) {
+  mat({ mapa, rugoso = .6, metal = 0, emite = 0, color = '#fff', liston = 0, tablas = false, colores = false, fundido = false, pulido = false } = {}) { // fundido: respeta el borde suave y la sombra del dibujo
     if (mapa) mapa.updateMatrix(); const e = mapa ? mapa.repeat.x : 1, m = new THREE.ShaderMaterial({
       vertexShader: mapa && e !== 1 ? VERTICE.replace('vU = uv;', `vU = uv * ${e.toFixed(5)};`) : VERTICE, fragmentShader: FRAGMENTO, side: THREE.DoubleSide, vertexColors: colores,
       uniforms: { ...this.u, tMapa: { value: mapa ?? null }, uColor: { value: new THREE.Color(color) }, uRug: { value: rugoso }, uMetal: { value: metal }, uEmite: { value: emite } },
     });
-    if (mapa) m.defines.CON_MAPA = 1; if (liston) m.defines.LISTON = liston.toFixed(3); if (tablas) m.defines.TABLAS = 1; return m;
+    if (mapa) { m.defines.CON_MAPA = 1; m.defines.CORTE = fundido ? '.02' : '.4'; if (fundido) { m.defines.FUNDIDO = 1; m.transparent = true; m.depthWrite = false; } } if (liston) m.defines.LISTON = liston.toFixed(3); if (tablas) m.defines.TABLAS = 1; if (pulido) m.defines.PULIDO = 1; return m;
   }
   cerrar() { // de las capas de la obra a mallas
     const T = texturas(), C = o => this.mat({ colores: true, ...o }), led = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); led.color.setScalar(4.5);
@@ -135,7 +142,7 @@ export class Ambiente {
     const mats = {
       muro: C({ rugoso: .85 }), liso: C({ rugoso: .4 }), mate: C({ rugoso: 1 }), piso: C({ mapa: T.piso, rugoso: .17 }), cemento: C({ mapa: T.cemento, rugoso: .4 }), piedra: C({ mapa: T.piedra, rugoso: .5 }), alfombra: C({ mapa: T.alfombra, rugoso: 1 }),
       cesped: C({ mapa: T.cesped, rugoso: 1 }), hojas: C({ mapa: T.hojas, rugoso: .8 }), madera: C({ liston: .07, rugoso: .55 }), parquet: C({ liston: .16, tablas: true, rugoso: .28 }), listonado: C({ liston: .16, rugoso: .6 }), metal: C({ metal: 1, rugoso: .35 }), persiana: C({ rugoso: .5 }), led, luz: pantalla, vidrio: C({ rugoso: .12, metal: .2 }),
-      cristal: new THREE.MeshBasicMaterial({ color: '#a9bcc4', transparent: true, opacity: .1, side: THREE.DoubleSide, depthWrite: false }), esmerilado: new THREE.MeshBasicMaterial({ color: '#c9bda9', transparent: true, opacity: .55, side: THREE.DoubleSide, depthWrite: false }),
+      cristal: new THREE.MeshBasicMaterial({ color: this.vidrio[0], transparent: true, opacity: this.vidrio[1], side: THREE.DoubleSide, depthWrite: false }), esmerilado: new THREE.MeshBasicMaterial({ color: '#c9bda9', transparent: true, opacity: .55, side: THREE.DoubleSide, depthWrite: false }),
     };
     this.luces.slice(0, MAX).forEach((l, i) => { this.u.uA.value[i].set(...l.A, l.fuerza); this.u.uB.value[i].set(...l.B, l.tam); this.u.uL.value[i].set(l.color); }); this.u.uN.value = Math.min(MAX, this.luces.length); if (this.luces.length > MAX) console.warn('Sobran luces en', this.nombre);
     if (this.tubos.length) { const o = new THREE.Mesh(mergeGeometries(this.tubos), this.mat({ color: '#c9ccd0', metal: 1, rugoso: .3 })); o.userData.pasa = true; this.grupo.add(o); }
@@ -153,10 +160,10 @@ export class Ambiente {
 }
 
 // ---------- Muebles ----------
-const caja = (w, h, d, x = 0, y = 0, z = 0, rx = 0) => { const g = new THREE.BoxGeometry(w, h, d); if (rx) g.rotateX(rx); return g.translate(x, y, z); };
-const cil = (r0, r1, h, x = 0, y = 0, z = 0, n = 12) => new THREE.CylinderGeometry(r0, r1, h, n).translate(x, y, z);
-const hueso = (a, b, r, r1 = r, n = 10) => { const p = V3(...a), q = V3(...b), d = q.clone().sub(p), g = new THREE.CylinderGeometry(r1, r, d.length(), n, 1); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize())); return g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); };
-const bola = (x, y, z, r, sy = 1, sz = 1) => new THREE.SphereGeometry(r, 14, 10).scale(1, sy, sz).translate(x, y, z);
+export const caja = (w, h, d, x = 0, y = 0, z = 0, rx = 0) => { const g = new THREE.BoxGeometry(w, h, d); if (rx) g.rotateX(rx); return g.translate(x, y, z); };
+export const cil = (r0, r1, h, x = 0, y = 0, z = 0, n = 12) => new THREE.CylinderGeometry(r0, r1, h, n).translate(x, y, z);
+export const hueso = (a, b, r, r1 = r, n = 10) => { const p = V3(...a), q = V3(...b), d = q.clone().sub(p), g = new THREE.CylinderGeometry(r1, r, d.length(), n, 1); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize())); return g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); };
+export const bola = (x, y, z, r, sy = 1, sz = 1) => new THREE.SphereGeometry(r, 14, 10).scale(1, sy, sz).translate(x, y, z);
 export const pieza = lista => { const t = new THREE.Color(); return mergeGeometries(lista.map(([g, color]) => { const h = g.index ? g.toNonIndexed() : g; t.set(color); h.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: h.attributes.position.count }, () => [t.r, t.g, t.b]).flat(), 3)); return h; })); };
 // todos miran hacia +z
 export const MUEBLES = {
@@ -180,10 +187,8 @@ export const MUEBLES = {
   cesto: () => conEscudo(pieza([[caja(.4, .95, .4, 0, .475, 0), '#d7d9da'], [caja(.41, .2, .41, 0, .86, 0), '#1d2733']]), 0, .5, .206, .26),
   heladera: () => pieza([[caja(1.15, .1, .7, 0, .05, 0), '#17191c'], [caja(1.15, .08, .7, 0, .82, 0), '#17191c'], ...[-.55, .55].flatMap(x => [-.32, .32].map(z => [caja(.05, .75, .05, x, .45, z), '#22252a'])), ...[.3, .55].map(y => [caja(1.05, .02, .6, 0, y, 0), '#aeb4b8']), ...Array.from({ length: 21 }, (_, i) => [caja(.1, .07, .1, -.46 + i % 7 * .15, .14 + Math.floor(i / 7) * .235, .1), ['#c98a3c', '#a86228', '#dfb667'][i % 3]])]),
 };
-export const COPA = new THREE.LatheGeometry([[0, 0], [.17, 0], [.17, .05], [.13, .07], [.12, .16], [.05, .2], [.035, .3], [.05, .34], [.13, .42], [.17, .52], [.175, .6], [.15, .62], [.1, .66], [.05, .72], [.02, .78], [0, .79]].map(([x, y]) => new THREE.Vector2(x, y)), 26);
-export const COPA_BASE = cil(.18, .2, .14, 0, .07, 0, 24);
-export const COPA_MUNDO = mergeGeometries([bola(0, .42, 0, .14).toNonIndexed(), new THREE.LatheGeometry([[0, 0], [.13, 0], [.12, .06], [.05, .1], [.04, .24], [.09, .3]].map(([x, y]) => new THREE.Vector2(x, y)), 20).toNonIndexed()]);
-// Figuras de bronce, genéricas: no son el retrato de nadie
+export const DORADO = { color: '#e0a83a', metal: 1, rugoso: .28 }, PLATA = { color: '#d5d9de', metal: 1, rugoso: .22 };
+// Las figuritas de las copas, genéricas. Las estatuas de los ídolos están en estatuas.js
 export function figura(pose) {
   const g = [bola(0, 1.66, 0, .115, 1.25, 1.08), hueso([0, 1.44, 0], [0, 1.58, 0], .06), hueso([0, 1, 0], [0, 1.42, 0], .155, .2, 14).scale(1, 1, .72), bola(0, 1.4, 0, .2, .5, .7), bola(0, .97, 0, .17, .75, .85)];
   for (const s of [-1, 1]) {
