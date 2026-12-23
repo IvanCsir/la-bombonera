@@ -1,5 +1,6 @@
 // La Bombonera en 3D: escena, luz del día, cámara y controles.
 import * as THREE from 'three';
+import { alQuedar } from '../atras.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { BANDEJAS, FILAS_BAJAS, enHoyo, enU, palcoBajo, recorrido, sector } from './planta.js';
 import { LUGARES, mVentana, salas } from './adentro.js';
@@ -149,7 +150,7 @@ function caminar(p, titulo) {
 // Moverse: el teclado y el mando. Acá se le da lo que necesita de la cámara, los textos y las salas.
 const porTitulo = t => Object.keys(LUGARES).find(k => LUGARES[k][3] === t);
 const andar = moverse({
-  camara, mira, orbita, hayAgua, raices: [estadio, campo, palcos, barrio, banco, ...salas.map(s => s.grupo)], decir, modo: () => modo, volando: () => !!vuelo, dialogo: () => $('sobre').open, sucio: () => { sucio = true; }, tocada: () => { tocado = true; }, mirada: () => rayo.ray.direction,
+  camara, mira, orbita, hayAgua, raices: [estadio, campo, palcos, barrio, banco, ...salas.map(s => s.grupo)], decir, modo: () => modo, volando: () => !!vuelo, dialogo: () => !!document.querySelector('dialog[open]'), sucio: () => { sucio = true; }, tocada: () => { tocado = true; }, mirada: () => rayo.ray.direction,
   ir: (o, a, t, d) => pararse(o, a, t, d, porTitulo(t)), ubicar(t) { const id = porTitulo(t); marcar(id); if (!id) parte(sala ? 'adentro' : 'afuera'); }, enSala(s) { if (s === sala) return; sala = s; abrir(!!s); sucio = true; },
   paso(p) { if (gente?.visible && aca && aca.distanceTo(p) > .7) hacerLugar(aca = p.clone()); },
 });
@@ -166,7 +167,7 @@ const IR = {
   iberlucea: () => alaCalle(66, -49.4, V(20, 5.5, -48.4), 'iberlucea'),
   vias: () => alaCalle(100.6, 71, V(83, 10.5, 50), 'vias', 'La entrada'),
 };
-for (const b of botones) b.onclick = () => IR[b.dataset.ir]();
+for (const b of botones) b.onclick = () => { $('opciones').close(); alQuedar(IR[b.dataset.ir]); }; // en el celular están en el panel de opciones
 for (const b of $('horas').children) b.onclick = () => hora(b.dataset.hora);
 $('salir').onclick = subir;
 
@@ -213,7 +214,7 @@ lienzo.addEventListener('keydown', ev => {
   const f = { ArrowLeft: [.08, 0], ArrowRight: [-.08, 0], ArrowUp: [0, .06], ArrowDown: [0, -.06] }[ev.key]; if (!f || vuelo || modo === 'lugar') return; ev.preventDefault(); // a pie, las flechas caminan: andar.js
   { const e = new THREE.Spherical().setFromVector3(camara.position.clone().sub(orbita.target)); e.theta -= f[0]; e.phi = THREE.MathUtils.clamp(e.phi - f[1], .15, 1.46); camara.position.setFromSpherical(e).add(orbita.target); orbita.update(); sucio = true; }
 });
-addEventListener('keydown', ev => { if (ev.key === 'Escape' && modo === 'lugar' && !$('sobre').open) subir(); });
+addEventListener('keydown', ev => { if (ev.key === 'Escape' && modo === 'lugar' && !document.querySelector('dialog[open]')) subir(); });
 
 // ---------- La gente ----------
 let gente = null;

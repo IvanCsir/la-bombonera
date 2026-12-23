@@ -34,7 +34,8 @@
 
   <header class="barra-alta">
     <a class="volver atras" href="./"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3"/></svg>Inicio</a>
-    <div class="ajustes">
+    <button type="button" class="abre-opciones" id="abreOpciones" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 7h18M3 17h18" stroke="currentColor" stroke-width="2.5"/><circle cx="15" cy="7" r="3.2" fill="currentColor"/><circle cx="9" cy="17" r="3.2" fill="currentColor"/></svg>Opciones</button>
+    <div class="ajustes" id="ajustes">
       <div class="horas" id="horas" role="group" aria-label="Hora">
         <button type="button" data-hora="dia">Día</button><button type="button" data-hora="tarde">Tarde</button><button type="button" data-hora="noche">Noche</button>
       </div>
@@ -92,6 +93,14 @@
   </div>
   <p class="cargando" id="cargando" role="status">Levantando la Bombonera…</p>
 
+  <!-- En el celular, los controles se mudan acá: ver el script de abajo -->
+  <dialog class="opciones" id="opciones" aria-labelledby="tOpciones">
+    <header><h2 id="tOpciones">Opciones</h2><button type="button" id="cierraOpciones" aria-label="Cerrar"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="3"/></svg></button></header>
+    <div id="vaAjustes"></div>
+    <h3>Ir a</h3>
+    <div id="vaLugares"></div>
+  </dialog>
+
   <dialog id="sobre" aria-labelledby="tSobre">
     <h2 id="tSobre">Sobre el modelo</h2>
     <p>La planta del estadio, el campo, los palcos y las manzanas del barrio salen de <a href="https://www.openstreetmap.org/way/248598885">OpenStreetMap</a>, © sus colaboradores, con licencia <a href="https://opendatacommons.org/licenses/odbl/">ODbL</a>.</p>
@@ -104,7 +113,20 @@
 <script type="module">
   import './js/atras.js';
   const aviso = document.getElementById('cargando');
-  document.getElementById('acerca').onclick = () => document.getElementById('sobre').showModal();
+  const $ = id => document.getElementById(id), panel = $('opciones');
+  $('acerca').onclick = () => { panel.close(); $('sobre').showModal(); };
+  // En pantallas chicas quedan a la vista sólo la vuelta, dónde se está y el control para caminar; lo demás va al panel
+  const chica = matchMedia('(max-width:760px),(max-height:520px)'), pie = document.querySelector('.pie');
+  const acomodar = () => {
+    const si = chica.matches;
+    document.body.classList.toggle('con-opciones', si); $('abreOpciones').hidden = !si;
+    if (si) { $('vaLugares').append($('partes'), $('afuera'), $('adentro'), $('acerca')); $('vaAjustes').append($('ajustes')); }
+    else { panel.close(); pie.append($('partes'), $('afuera'), $('adentro'), $('acerca')); document.querySelector('.barra-alta').append($('ajustes')); }
+  };
+  acomodar(); chica.addEventListener('change', acomodar);
+  $('abreOpciones').onclick = () => { panel.showModal(); panel.scrollTop = 0; };
+  $('cierraOpciones').onclick = () => panel.close();
+  panel.onclick = e => { if (e.target === panel) panel.close(); };
   try {
     // las texturas llevan texto: primero la tipografía
     await Promise.race([Promise.all([document.fonts.load("900 40px Anybody"), document.fonts.load("600 40px 'Instrument Sans'")]).catch(() => {}), new Promise(r => setTimeout(r, 2500))]);

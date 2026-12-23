@@ -55,18 +55,34 @@
 .tres dialog form{margin-top:1.3rem}
 .tres dialog :focus-visible{outline-color:var(--azul)}
 
+/* Pantallas chicas: los controles van en el panel de opciones, que sube desde abajo y deja ver el estadio */
+.abre-opciones{display:flex;align-items:center;gap:.5rem}
+.con-opciones .pie{grid-template-columns:minmax(0,1fr) auto}
+.con-opciones .pie>.andar{grid-column:2;grid-row:1}
+.con-opciones .cartelito{grid-row:1;max-width:100%;gap:.7rem}
+.con-opciones:not(.en-lugar) .andar{display:none}   /* desde el aire se mueve con los dedos */
+.con-opciones #salir{flex:none;margin-left:auto;padding:0 .2rem}
+.tres .opciones{width:100%;max-width:34rem;max-height:min(78dvh,40rem);margin:auto auto 0;padding:0 1.1rem max(1.2rem,env(safe-area-inset-bottom));border-radius:12px 12px 0 0;background:var(--azul);color:#fff;overscroll-behavior:contain}
+.tres .opciones::backdrop{background:rgba(5,29,86,.35)}
+.tres .opciones[open]{animation:sube .25s cubic-bezier(.2,.8,.3,1)}
+@keyframes sube{from{transform:translateY(40%);opacity:0}}
+@media (prefers-reduced-motion:reduce){.tres .opciones[open]{animation:none}}
+.tres .opciones :focus-visible{outline-color:var(--oro)}
+.opciones header{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:.7rem 0 .5rem;background:var(--azul)}
+.tres .opciones h2{font-size:1.5rem}
+.opciones h3{margin:1.2rem 0 .6rem;font:600 1rem/1.3 'Instrument Sans',sans-serif}
+.tres #cierraOpciones{width:46px;height:46px;margin-right:-.6rem;padding:0;background:none;display:grid;place-items:center}
+.opciones .partes,.opciones .horas{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+.opciones .lugares{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.6rem,1fr));gap:.45rem;margin-top:.6rem;overflow:visible}
+.opciones .lugares button{min-height:48px}
+.opciones .ajustes{display:grid;gap:.6rem;justify-content:stretch}
+.opciones .acerca{display:block;margin-top:.6rem;padding:0!important;background:none!important;text-decoration:underline;text-underline-offset:.2em}
+
 @media (max-width:760px){
-  .tres button,.volver{padding:0 .75rem;font-size:.95rem}
+  .tres button,.volver{padding:0 .75rem;font-size:1rem}
   .volver{padding-left:.4rem}
   .barra-alta{padding-left:.7rem;padding-right:.7rem;padding-top:max(.7rem,env(safe-area-inset-top))}
-  .ajustes{flex-direction:column;align-items:flex-end}
-  .pie{padding-left:.7rem;padding-right:.7rem;grid-template-columns:minmax(0,1fr)}
-  .cartelito{gap:.7rem}
-  #salir{flex:none;margin-left:auto;padding:0 .2rem}
-  .acerca{grid-row:1;grid-column:1;align-self:end;justify-self:start;min-height:40px!important}
-  .en-lugar .acerca{display:none}
-  .pie>.andar{grid-column:1;grid-row:1}
-  .cartelito{grid-row:2;max-width:100%}
-  .partes{grid-row:3}
-  .lugares{grid-row:4}
+  .con-opciones .pie{padding-left:.7rem;padding-right:.7rem;padding-bottom:max(.7rem,env(safe-area-inset-bottom));grid-template-columns:minmax(0,1fr)}
+  .con-opciones .pie>.andar{grid-column:1}
+  .con-opciones .cartelito{grid-row:2}
 }
