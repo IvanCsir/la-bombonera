@@ -34,11 +34,9 @@
 .caja input::placeholder{color:#56678f;font-weight:400}
 .caja button{height:54px;border:0;border-radius:4px;padding:0 1.1rem;background:var(--marino);color:#fff;font:600 1rem 'Instrument Sans',sans-serif;cursor:pointer}
 .opciones{position:absolute;z-index:3;top:calc(100% + 6px);left:0;right:0;margin:0;padding:.3rem;list-style:none;background:#fff;color:var(--marino);border-radius:4px;max-height:min(340px,46svh);overflow:auto;overscroll-behavior:contain;box-shadow:0 14px 34px rgba(5,29,86,.5)}
-.opciones li{padding:.6rem .7rem;border-radius:3px;cursor:pointer;display:flex;justify-content:space-between;gap:1rem;align-items:baseline}
+.opciones li{padding:.6rem .7rem;border-radius:3px;cursor:pointer}
 .opciones li b{font-weight:600}
-.opciones li span{font-size:.9rem;color:#40527c;text-align:right}
 .opciones li[aria-selected=true]{background:var(--oro)}
-.opciones li[aria-selected=true] span{color:var(--marino)}
 .opciones .nada{cursor:default;color:#40527c}
 .aviso{min-height:1.55em;margin-top:.7rem;color:var(--hielo)}
 

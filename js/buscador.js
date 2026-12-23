@@ -2,6 +2,7 @@
 import { esc, llano } from './base.js';
 
 // campo y lista: el <input role="combobox"> y su <ul role="listbox">, dentro de un <form>.
+// El puesto no se muestra: es una pista en los dos juegos.
 // vetado(id): los que no se ofrecen. elegir(id): al confirmar uno.
 export function buscador({ campo, lista, jugadores, vetado, elegir }) {
   let opciones = [], activa = 0;
@@ -19,7 +20,7 @@ export function buscador({ campo, lista, jugadores, vetado, elegir }) {
     const partes = q.split(/\s+/), empieza = j => +j.apellidoLlano.startsWith(q);
     opciones = todos.filter(j => !vetado(j.id) && partes.every(p => j.palabras.some(w => w.startsWith(p))))
       .sort((a, b) => empieza(b) - empieza(a) || b.pj - a.pj).slice(0, 40);
-    lista.innerHTML = opciones.map((j, i) => `<li role="option" id="op${i}" data-i="${i}"><b>${esc(j.entero)}${j.repetido ? ` (${j.desde})` : ''}</b><span>${esc(j.rol)}</span></li>`).join('') || '<li class="nada">Nadie con ese nombre jugó un partido oficial.</li>';
+    lista.innerHTML = opciones.map((j, i) => `<li role="option" id="op${i}" data-i="${i}"><b>${esc(j.entero)}${j.repetido ? ` (${j.desde})` : ''}</b></li>`).join('') || '<li class="nada">Nadie con ese nombre jugó un partido oficial.</li>';
     lista.hidden = false; lista.scrollTop = 0;
     campo.setAttribute('aria-expanded', 'true');
     if (opciones.length) marcar(0);
