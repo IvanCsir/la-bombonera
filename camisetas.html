@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b3a9b">
+<title>Las camisetas de Boca, de 1905 a hoy</title>
+<meta name="description" content="Las camisetas de Boca desde 1905, una por una: titulares, alternativas, terceras y especiales, modeladas en tela para mirarlas de frente, de costado y de espalda.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9'%3E%3Cpath fill='%230b3a9b' d='M0 0h9v9H0z'/%3E%3Cpath fill='%23ffc629' d='M0 3h9v3H0z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@75..150,500..900&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/estilo.css">
+<link rel="stylesheet" href="css/juegos.css">
+<link rel="stylesheet" href="css/camisetas.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/build/three.module.min.js" } }</script>
+</head>
+<body>
+<header class="arriba"><a href="./">La Bombonera</a></header>
+<main class="ropero">
+  <h1>Camisetas</h1>
+  <p class="bajada" id="bajada">Las camisetas de Boca desde 1905, modeladas en tela.</p>
+  <div class="controles">
+    <div class="tipos" id="tipos" role="group" aria-label="Qué camisetas ver"></div>
+    <label class="orden">Ordenar <select id="orden"><option value="viejas">Más viejas primero</option><option value="nuevas">Más nuevas primero</option></select></label>
+  </div>
+  <p class="oculto" id="cuantas" role="status"></p>
+  <ul class="perchero" id="perchero"></ul>
+  <noscript><p class="bajada">Para ver las camisetas hace falta JavaScript.</p></noscript>
+</main>
+
+<dialog class="probador" id="probador" aria-labelledby="nombre">
+  <div class="vidriera">
+    <img id="foto" width="1100" height="1100" alt="">
+    <canvas id="tela" aria-hidden="true"></canvas>
+    <div class="girar" id="girar" hidden>
+      <label for="giro">Girar</label>
+      <input type="range" id="giro" min="-180" max="180" step="1" value="0">
+      <button type="button" id="cerca" aria-pressed="false">De cerca</button>
+    </div>
+  </div>
+  <div class="etiqueta">
+    <button type="button" class="cerrar" id="cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
+    <div aria-live="polite">
+      <p class="anio" id="anio"></p>
+      <h2 id="nombre"></h2>
+      <p class="marcas" id="datos"></p>
+      <p id="nota"></p>
+      <p class="salvedad" id="salvedad"></p>
+    </div>
+    <nav aria-label="Otras camisetas">
+      <button type="button" id="anterior"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3"/></svg>Anterior</button>
+      <button type="button" id="siguiente">Siguiente<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
+    </nav>
+  </div>
+</dialog>
+
+<footer>
+  <div class="ancho">
+    <p>Son dibujos propios, no fotos. Los modelos, los años y los auspiciantes salen de la <a href="https://es.wikipedia.org/wiki/Historia_del_uniforme_del_Club_Atl%C3%A9tico_Boca_Juniors">Historia del uniforme de Boca</a> en Wikipedia (CC BY-SA 4.0), cruzada con la lista de <a href="https://www.footballkitarchive.com/">Football Kit Archive</a>. Para las de 2017 en adelante se miraron también las fotos de <a href="https://www.footyheadlines.com/">Footy Headlines</a>.</p>
+    <p>No están las de arquero ni las de entrenamiento. Los escudos y las marcas son de sus dueños.</p>
+    <p>Sitio independiente, hecho por hinchas, sin vínculo con el Club Atlético Boca Juniors.</p>
+  </div>
+</footer>
+<script type="module" src="js/camisetas.js"></script>
+</body>
+</html>

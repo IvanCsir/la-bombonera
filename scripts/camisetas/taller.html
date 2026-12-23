@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<meta charset="utf-8">
+<title>Taller de camisetas</title>
+<script type="importmap">{ "imports": { "three": "../../vendor/three/build/three.module.min.js" } }</script>
+<body style="margin:0;padding:20px;background:#cdd6e4;font:16px sans-serif">
+<p id="p">Preparando…</p>
+<img id="i" width="440" height="440" alt="">
+<script type="module">
+import { Estudio, cargarMolde } from '../../js/camisetas/tela.js';
+import { estampar, cargarLetras } from '../../js/camisetas/estampa.js';
+import { CAMISETAS } from '../../js/camisetas/catalogo.js';
+
+const LADO = 1100, CHICA = 440, MUESTRAS = 260;
+const p = document.getElementById('p'), solo = new URLSearchParams(location.search).get('solo')?.split(',');
+const lista = CAMISETAS.filter(c => !solo || solo.includes(c.id)), lienzo = document.createElement('canvas'), fallas = [];
+await cargarLetras();
+const E = new Estudio(lienzo, { ancho: LADO, alto: LADO });
+
+// la sombra suave va en la misma imagen: con 136 camisetas a la vista, un filtro de CSS sería lento
+function foto(lado, calidad) {
+  const c = document.createElement('canvas'); c.width = c.height = lado; const g = c.getContext('2d'), k = lado / 1000;
+  g.imageSmoothingQuality = 'high'; g.shadowColor = 'rgba(12,28,66,.34)'; g.shadowBlur = 34 * k; g.shadowOffsetY = 14 * k;
+  g.drawImage(lienzo, 0, 0, lado, lado);
+  return new Promise(r => c.toBlob(r, 'image/webp', calidad));
+}
+const guardar = async (nombre, b) => { const r = await fetch('/guardar/' + nombre, { method: 'POST', body: b }); if (!r.ok) throw new Error('no se guardó: ' + r.status); };
+
+for (const [i, c] of lista.entries()) {
+  try {
+    E.vestir(await cargarMolde(c.molde), estampar(c));
+    for (let k = 0; k < MUESTRAS; k += 65) { E.acumular(65); await new Promise(r => setTimeout(r)); }
+    const [grande, chica] = await Promise.all([foto(LADO, .9), foto(CHICA, .86)]);
+    await guardar(c.id, grande); await guardar(c.id + '-chica', chica);
+    const img = document.getElementById('i'); URL.revokeObjectURL(img.src); img.src = URL.createObjectURL(chica);
+  } catch (e) { fallas.push(`${c.id}: ${e.message}`); }
+  p.textContent = `${i + 1} de ${lista.length} · ${c.id}`;
+}
+p.textContent = `Listo: ${lista.length - fallas.length} camisetas. ${fallas.length ? 'Fallaron: ' + fallas.join('; ') : 'Sin fallas.'}`;
+</script>
+</html>

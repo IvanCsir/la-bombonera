@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "bombonera",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["-y", "http-server", "-p", "8139", "-c-1", "--silent"],
+      "port": 8139
+    },
+    {
+      "name": "taller-camisetas",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["scripts/camisetas/taller.mjs"],
+      "port": 8147
+    }
+  ]
+}
