@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b3a9b">
+<title>¿Quién es? El jugador de Boca de hoy</title>
+<meta name="description" content="Un jugador de Boca escondido por día, el mismo para todos. Seis intentos y una pista nueva por cada error.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9'%3E%3Cpath fill='%230b3a9b' d='M0 0h9v9H0z'/%3E%3Cpath fill='%23ffc629' d='M0 3h9v3H0z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@75..150,500..900&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
+<link rel="preload" href="datos/quien.json" as="fetch" crossorigin>
+<link rel="stylesheet" href="css/estilo.css">
+<link rel="stylesheet" href="css/juegos.css">
+<link rel="stylesheet" href="css/quien.css">
+</head>
+<body>
+<header class="arriba"><a href="./#juegos">La Bombonera</a><span id="dia"></span><button type="button" id="ranking">Ranking</button></header>
+<main class="juego">
+  <div class="retrato" id="retrato">
+    <canvas id="foto" role="img" aria-label="Foto del jugador escondido, en mosaico"></canvas>
+  </div>
+  <div class="titulo">
+    <h1 id="nombre">¿Quién es?</h1>
+    <p class="bajada" id="consigna">Cargando el jugador de hoy…</p>
+    <ol class="intentos" id="intentos" aria-label="Intentos"></ol>
+  </div>
+  <div class="tablero">
+    <div id="reloj"></div>
+    <form class="buscar" id="buscar" autocomplete="off" data-juego hidden>
+      <label for="q">¿Qué jugador es?</label>
+      <div class="caja">
+        <input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="opciones" aria-autocomplete="list" autocorrect="off" autocapitalize="words" spellcheck="false" placeholder="Nombre o apellido">
+        <button type="button" id="pasar">Pasar</button>
+        <ul class="opciones" id="opciones" role="listbox" aria-label="Jugadores" hidden></ul>
+      </div>
+    </form>
+    <section class="final" id="final" tabindex="-1" hidden></section>
+    <p class="aviso" id="aviso" role="status"></p>
+    <dl class="pistas" id="pistas" data-juego></dl>
+  </div>
+</main>
+<footer>
+  <div class="ancho">
+    <p>Los datos son de <a href="https://historiadeboca.com.ar/">Historia de Boca</a> y cuentan partidos oficiales. Algunos puestos salen de <a href="https://www.wikidata.org/">Wikidata</a> y <a href="https://es.wikipedia.org/">Wikipedia</a>.</p>
+    <p>Pueden salir todos los que jugaron al menos un partido oficial en Boca, desde 1908.</p>
+    <p>Sitio independiente, hecho por hinchas, sin vínculo con el Club Atlético Boca Juniors.</p>
+  </div>
+</footer>
+<script type="module" src="js/quien.js"></script>
+</body>
+</html>

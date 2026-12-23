@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#051d56">
+<title>La Bombonera en 3D</title>
+<meta name="description" content="Recorré la Bombonera en 3D: sentate en cualquier tribuna, entrá al hall, al museo, al vestuario y al túnel, y salí al campo de día, de tarde o de noche.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9'%3E%3Cpath fill='%230b3a9b' d='M0 0h9v9H0z'/%3E%3Cpath fill='%23ffc629' d='M0 3h9v3H0z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@75..150,500..900&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/estilo.css">
+<link rel="stylesheet" href="css/estadio.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/build/three.module.min.js", "three/addons/": "./vendor/three/examples/jsm/" } }</script>
+</head>
+<body class="tres">
+<main>
+  <h1 class="oculto">La Bombonera en 3D</h1>
+  <canvas id="c" tabindex="0" role="application" aria-label="La Bombonera en 3D. Con las flechas se gira la vista; los botones de abajo llevan a cada tribuna."></canvas>
+
+  <div class="fundido" id="fundido" aria-hidden="true"></div>
+
+  <header class="barra-alta">
+    <a class="volver" href="index.html"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3"/></svg><span class="largo">Partido por partido</span><span class="corto">Volver</span></a>
+    <div class="ajustes">
+      <div class="horas" id="horas" role="group" aria-label="Hora">
+        <button type="button" data-hora="dia">Día</button><button type="button" data-hora="tarde">Tarde</button><button type="button" data-hora="noche">Noche</button>
+      </div>
+      <button type="button" id="gente" aria-pressed="false">Llenar la cancha</button>
+    </div>
+  </header>
+
+  <div class="pie">
+    <div class="cartelito">
+      <div aria-live="polite"><b id="donde">La Bombonera</b><p id="detalle">Tocá una tribuna para verla desde ahí</p></div>
+      <button type="button" id="salir" hidden>Volver arriba</button>
+    </div>
+    <div class="partes" id="partes" role="group" aria-label="Qué parte recorrer"><button type="button" data-parte="afuera" aria-pressed="true">La cancha</button><button type="button" data-parte="adentro" aria-pressed="false">Por dentro</button></div>
+    <nav class="lugares" id="afuera" aria-label="Lugares del estadio">
+      <button type="button" data-ir="arriba">Desde el aire</button>
+      <button type="button" data-ir="doce">Natalio Pescia</button>
+      <button type="button" data-ir="platea">Platea</button>
+      <button type="button" data-ir="tercera">Tercera</button>
+      <button type="button" data-ir="palcos">Palcos</button>
+      <button type="button" data-ir="sur">Tribuna Sur</button>
+      <button type="button" data-ir="campo">Campo</button>
+      <button type="button" data-ir="brandsen">Brandsen</button>
+      <button type="button" data-ir="iberlucea">Iberlucea</button>
+      <button type="button" data-ir="vias">La entrada</button>
+    </nav>
+    <nav class="lugares" id="adentro" aria-label="Lugares por dentro" hidden>
+      <button type="button" data-ir="hall">Hall</button>
+      <button type="button" data-ir="recepcion">Recepción</button>
+      <button type="button" data-ir="paseo">Paseo</button>
+      <button type="button" data-ir="bares">Patio de comidas</button>
+      <button type="button" data-ir="museo">Museo</button>
+      <button type="button" data-ir="copas">Copas</button>
+      <button type="button" data-ir="auditorio">Auditorio</button>
+      <button type="button" data-ir="canchita">Canchita</button>
+      <button type="button" data-ir="pasillo">Pasillo</button>
+      <button type="button" data-ir="vestuario">Vestuario</button>
+      <button type="button" data-ir="tecnico">Cuerpo técnico</button>
+      <button type="button" data-ir="prensa">Sala de prensa</button>
+      <button type="button" data-ir="tunel">Túnel</button>
+      <button type="button" data-ir="banco">Banco</button>
+      <button type="button" data-ir="salida">Salida</button>
+    </nav>
+    <button type="button" class="acerca" id="acerca">Sobre el modelo</button>
+  </div>
+  <p class="cargando" id="cargando" role="status">Levantando la Bombonera…</p>
+
+  <dialog id="sobre" aria-labelledby="tSobre">
+    <h2 id="tSobre">Sobre el modelo</h2>
+    <p>La planta del estadio, el campo, los palcos y las manzanas del barrio salen de <a href="https://www.openstreetmap.org/way/248598885">OpenStreetMap</a>, © sus colaboradores, con licencia <a href="https://opendatacommons.org/licenses/odbl/">ODbL</a>.</p>
+    <p>Las alturas, la cantidad de filas y las butacas son aproximadas, hechas mirando <a href="https://commons.wikimedia.org/wiki/Category:Estadio_Alberto_J._Armando">fotos aéreas de Wikimedia Commons</a>. El hall, el paseo, el patio de comidas, el museo, la canchita, los vestuarios, la sala de prensa y el túnel están hechos a mano mirando recorridos filmados: los ambientes se parecen, pero sus medidas, dónde queda cada uno, los murales, los afiches y los cuadros son inventados. Las casas de Brandsen y Del Valle Iberlucea frente al estadio están dibujadas a mano, mirando la calle a mediados de 2025; en el resto del barrio, las alturas, los colores, las fachadas y los árboles son inventados, igual que toda la ciudad del horizonte. No sirve para ubicar una entrada.</p>
+    <p>El cartel muestra el último partido oficial en la Bombonera, según los datos de <a href="https://historiadeboca.com.ar/">Historia de Boca</a>, usados con permiso.</p>
+    <p>Sitio independiente, hecho por hinchas, sin vínculo con el Club Atlético Boca Juniors.</p>
+    <form method="dialog"><button>Cerrar</button></form>
+  </dialog>
+</main>
+<script type="module">
+  const aviso = document.getElementById('cargando');
+  document.getElementById('acerca').onclick = () => document.getElementById('sobre').showModal();
+  try {
+    // las texturas llevan texto: primero la tipografía
+    await Promise.race([Promise.all([document.fonts.load("900 40px Anybody"), document.fonts.load("600 40px 'Instrument Sans'")]).catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
+    await import('./js/bombonera/main.js');
+  } catch (e) {
+    console.error(e);
+    aviso.hidden = false; aviso.setAttribute('role', 'alert');
+    aviso.textContent = 'No se pudo mostrar el estadio en 3D. Actualizá el navegador o probá con otro dispositivo.';
+  }
+</script>
+</body>
+</html>

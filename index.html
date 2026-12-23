@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b3a9b">
+<title>La Bombonera, partido por partido</title>
+<meta name="description" content="Todos los partidos oficiales de Boca en la Bombonera, uno por butaca, y la historia de las canchas del club desde 1905.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9'%3E%3Cpath fill='%230b3a9b' d='M0 0h9v9H0z'/%3E%3Cpath fill='%23ffc629' d='M0 3h9v3H0z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@75..150,500..900&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
+<link rel="preload" href="datos/partidos.json" as="fetch" crossorigin>
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<a class="saltar" href="#balance">Saltar el mapa de partidos</a>
+<main>
+
+<section class="mapa" aria-labelledby="titulo">
+  <div class="mapa-texto">
+    <h1 id="titulo">La Bombonera</h1>
+    <p class="bajada">Cada butaca es un partido oficial de Boca en su estadio. La primera fila es de 1940; la última, de esta temporada.</p>
+    <ul class="clave" id="clave" aria-live="polite">
+      <li><i class="b g"></i><span id="nG">Ganados</span></li>
+      <li><i class="b e"></i><span id="nE">Empatados</span></li>
+      <li><i class="b p"></i><span id="nP">Perdidos</span></li>
+    </ul>
+    <div class="filtros">
+      <label>Rival <select id="rival"><option value="">Todos</option></select></label>
+      <label>Década <select id="decada"><option value="">Todas</option></select></label>
+      <button type="button" id="limpiar" hidden>Ver todos</button>
+    </div>
+  </div>
+  <div class="estadio">
+    <canvas id="estadio" tabindex="0" role="application" aria-label="Mapa de partidos en la Bombonera. Con las flechas izquierda y derecha se pasa de un partido a otro." aria-describedby="ficha"></canvas>
+  </div>
+  <div class="ficha" id="ficha" aria-live="polite">
+    <button type="button" id="antes" aria-label="Partido anterior"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
+    <div class="ficha-datos" id="fichaDatos"><p>Cargando los partidos…</p></div>
+    <button type="button" id="despues" aria-label="Partido siguiente"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
+  </div>
+</section>
+
+<section class="entrada" aria-labelledby="tEntrada">
+  <img src="fotos/bombonera-3d.webp" width="1536" height="720" loading="lazy" alt="">
+  <div class="ancho">
+    <h2 id="tEntrada">Entrá a la Bombonera</h2>
+    <p class="bajada">El estadio y el barrio en 3D. Elegí un lugar en cualquiera de las tres bandejas, bajá al campo o llenala de gente.</p>
+    <a class="entrar" href="estadio.html">Recorrerla en 3D</a>
+  </div>
+</section>
+
+<section class="hoy" id="juegos" aria-labelledby="tHoy">
+  <div class="ancho">
+    <canvas id="hoyFoto" aria-hidden="true"></canvas>
+    <div>
+      <h2 id="tHoy">¿Quién es el de hoy?</h2>
+      <p class="bajada">Un jugador de Boca escondido en un mosaico de butacas. Tenés seis intentos, y cada error lo aclara un poco más.</p>
+      <a class="entrar" href="quien.html">Jugar</a>
+      <h3>Y otros tres, uno por día</h3>
+      <ul class="otros">
+        <li><a href="anio.html">¿De qué año es?</a> Cuatro jugadores que coincidieron un solo año.</li>
+        <li><a href="grilla.html">La grilla</a> Nueve casilleros, dos pistas en cada uno.</li>
+        <li><a href="copa.html">La Copa</a> Armá tu once con toda la historia y jugá cinco partidos.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="ropa" aria-labelledby="tRopa">
+  <div class="ancho">
+    <h2 id="tRopa">Las camisetas</h2>
+    <p class="bajada">De la blanca a bastones de 1905 a la de esta temporada: 136 camisetas, modeladas en tela para girarlas y mirarlas de cerca.</p>
+    <ul>
+      <li><a href="camisetas.html#titular-1905"><img src="fotos/camisetas/titular-1905-chica.webp" width="440" height="440" loading="lazy" alt="">1905</a></li>
+      <li><a href="camisetas.html#titular-1922"><img src="fotos/camisetas/titular-1922-chica.webp" width="440" height="440" loading="lazy" alt="">1922</a></li>
+      <li><a href="camisetas.html#titular-1981"><img src="fotos/camisetas/titular-1981-chica.webp" width="440" height="440" loading="lazy" alt="">1981</a></li>
+      <li><a href="camisetas.html#titular-2000"><img src="fotos/camisetas/titular-2000-chica.webp" width="440" height="440" loading="lazy" alt="">2000</a></li>
+      <li><a href="camisetas.html#titular-2026"><img src="fotos/camisetas/titular-2026-chica.webp" width="440" height="440" loading="lazy" alt="">2026</a></li>
+    </ul>
+    <a class="entrar" href="camisetas.html">Ver todas</a>
+  </div>
+</section>
+
+<section class="franja" id="balance" aria-labelledby="tBalance">
+  <div class="ancho">
+    <h2 id="tBalance">En casa se gana</h2>
+    <p class="bajada" id="resumen"></p>
+    <div class="decadas" id="decadas"></div>
+    <dl class="hitos" id="hitos"></dl>
+    <p class="fuente">Partidos oficiales en la Bombonera desde 1940, calculados con los datos de <a href="https://historiadeboca.com.ar/boca-en-estadio-boca-juniors/1/1905/2026/6.html">Historia de Boca</a>. Un partido definido por penales cuenta como empate.</p>
+  </div>
+</section>
+
+<section class="canchas" aria-labelledby="tCanchas">
+  <div class="ancho">
+    <h2 id="tCanchas">Antes de la Bombonera</h2>
+    <p class="bajada">Tres desalojos, un año de prestado en Palermo y dos en Wilde: recién en 1916 Boca volvió a La Boca para quedarse.</p>
+    <ol class="linea" id="linea"></ol>
+    <p class="fuente">Fuente: <a href="https://historiadeboca.com.ar/las-canchas-de-boca-previas-a-la-bombonera.html">Las canchas de Boca previas a la Bombonera</a>, de Historia de Boca.</p>
+  </div>
+</section>
+
+<section class="obra" aria-labelledby="tObra">
+  <div class="ancho">
+    <h2 id="tObra">Cómo se hizo</h2>
+    <div class="momentos">
+      <figure class="ancha"><img src="fotos/obra-1939.jpg" width="902" height="531" loading="lazy" alt="Las primeras columnas de cemento de la Bombonera, rodeadas de andamios, junto a una calle de tierra"><figcaption><b>1938 y 1939</b> El 10 de abril de 1938 se juega por última vez en la cancha de madera. Gran parte de los tablones va a Ferro, como parte del pase de Arcadio López, y en el mismo terreno empieza la obra de cemento. La foto es de febrero de 1939.</figcaption></figure>
+      <figure><img src="fotos/placa-1940.jpg" width="960" height="728" loading="lazy" alt="Placa que San Lorenzo le regaló a Boca por la inauguración de su estadio, el 25 de mayo de 1940"><figcaption><b>25 de mayo de 1940</b> Se inaugura con un amistoso: Boca 2, San Lorenzo 0. El invitado deja esta placa.</figcaption></figure>
+      <figure><img src="fotos/aerea-1951.jpg" width="640" height="480" loading="lazy" alt="La Bombonera llena, vista desde el aire"><figcaption><b>1941</b> El 16 de noviembre se suma la tribuna que hoy se llama Natalio Pescia. La foto aérea es de 1951, todavía sin la tercera bandeja completa.</figcaption></figure>
+      <figure class="alta"><img src="fotos/trenes-1960.jpg" width="564" height="828" loading="lazy" alt="Dos locomotoras a vapor pasan pegadas a las columnas del estadio"><figcaption><b>1953</b> Quedan completas la tercera bandeja y la luz artificial. Los trenes pasaban pegados a las columnas: esta foto es de enero de 1960.</figcaption></figure>
+      <figure class="ancha"><img src="fotos/palcos-2012.jpg" width="1280" height="960" loading="lazy" alt="El edificio de palcos visto desde el borde del campo"><figcaption><b>1996</b> Un edificio de palcos nuevo reemplaza al original en el lado recto, el que le da a la cancha su forma de D.</figcaption></figure>
+    </div>
+    <p class="fuente">Datos: <a href="https://historiadeboca.com.ar/las-canchas-de-boca-previas-a-la-bombonera.html">Historia de Boca</a>. Fotos: Wikimedia Commons, con el crédito de cada una al pie.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="ancho">
+    <p class="gracias">Los datos son de <a href="https://historiadeboca.com.ar/">Historia de Boca</a>, el archivo que Guillermo Schoua mantiene desde 2005, usados con su permiso. Cada partido enlaza a su ficha original.</p>
+    <details><summary>Créditos de las fotos</summary>
+      <ul>
+        <li><a href="https://commons.wikimedia.org/wiki/File:Bombonera_construccion_feb1939.jpg">Construcción, febrero de 1939</a>. Autor desconocido, dominio público.</li>
+        <li><a href="https://commons.wikimedia.org/wiki/File:Placa_sanlorenzo_boca.jpg">Placa de San Lorenzo, 1940</a>. Autor desconocido, dominio público.</li>
+        <li><a href="https://commons.wikimedia.org/wiki/File:La_bombonera_1951.jpg">Vista aérea, 1951</a>. Autor desconocido, dominio público.</li>
+        <li><a href="https://commons.wikimedia.org/wiki/File:La_Bombonera,_Trenes.jpg">Trenes junto al estadio, 1960</a>. Saamer Makarius, dominio público.</li>
+        <li><a href="https://commons.wikimedia.org/wiki/File:Palcos_en_2012.JPG">Palcos, 2012</a>. Nandofer18, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es">CC BY-SA 4.0</a>, reducida.</li>
+      </ul>
+    </details>
+    <p>Sitio independiente, hecho por hinchas, sin vínculo con el Club Atlético Boca Juniors. <a href="privacidad.html">Privacidad y condiciones</a>.</p>
+  </div>
+</footer>
+<script type="module" src="js/portada.js"></script>
+<script type="module" src="js/hoy.js"></script>
+</body>
+</html>

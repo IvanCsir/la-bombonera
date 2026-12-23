@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b3a9b">
+<title>¿De qué año es? Cuatro jugadores de Boca y un año</title>
+<meta name="description" content="Cuatro jugadores que coincidieron en Boca un solo año. ¿Cuál? Hay uno por día, el mismo para todos.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9'%3E%3Cpath fill='%230b3a9b' d='M0 0h9v9H0z'/%3E%3Cpath fill='%23ffc629' d='M0 3h9v3H0z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@75..150,500..900&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
+<link rel="preload" href="datos/quien.json" as="fetch" crossorigin>
+<link rel="preload" href="datos/anio.json" as="fetch" crossorigin>
+<link rel="stylesheet" href="css/estilo.css">
+<link rel="stylesheet" href="css/juegos.css">
+<link rel="stylesheet" href="css/anio.css">
+</head>
+<body>
+<header class="arriba"><a href="./#juegos">La Bombonera</a><span id="dia"></span><button type="button" id="ranking">Ranking</button></header>
+<main class="partida">
+  <h1>¿De qué año es?</h1>
+  <p class="bajada" id="consigna">Cargando el plantel de hoy…</p>
+  <div id="reloj"></div>
+  <ul class="cuatro" id="cuatro" data-juego></ul>
+  <section class="elegir" id="elegir" aria-label="Elegir el año" data-juego>
+    <div class="decadas-boton" id="decadas" role="group" aria-label="Década"></div>
+    <div class="anios-boton" id="anios" role="group" aria-label="Año"></div>
+    <button type="button" class="entrar" id="confirmar" disabled>Elegí un año</button>
+  </section>
+  <section class="final" id="final" tabindex="-1" hidden></section>
+  <p class="aviso" id="aviso" role="status"></p>
+  <section class="once" id="once" hidden></section>
+</main>
+<footer>
+  <div class="ancho">
+    <p>Los planteles son de <a href="https://historiadeboca.com.ar/">Historia de Boca</a> y cuentan partidos oficiales, de 1908 a hoy.</p>
+    <p>Los cuatro jugaron al menos un partido ese año, y no hay otro año en que hayan jugado los cuatro.</p>
+    <p>Sitio independiente, hecho por hinchas, sin vínculo con el Club Atlético Boca Juniors.</p>
+  </div>
+</footer>
+<script type="module" src="js/anio.js"></script>
+</body>
+</html>

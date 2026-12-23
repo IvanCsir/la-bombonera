@@ -1,0 +1,55 @@
+/* La Copa */
+.tablero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(1.4rem,4vw,3rem);margin-top:1.6rem;align-items:start}
+.lado{min-width:0}
+.formas{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.8rem}
+.formas button{height:44px;padding:0 .8rem;border:0;border-radius:4px;background:var(--marino);color:#fff;font:600 1rem 'Instrument Sans',sans-serif;font-variant-numeric:tabular-nums;cursor:pointer}
+.formas [aria-pressed=true]{background:var(--oro);color:var(--marino)}
+.formas button:disabled:not([aria-pressed=true]){display:none}
+.formas button:disabled{cursor:default}
+
+/* La cancha, con las líneas en celeste */
+.cancha{position:relative;background:var(--marino);border-radius:6px;padding:1.1rem .5rem 1rem;display:grid;gap:.9rem;overflow:hidden;isolation:isolate}
+.cancha::before,.cancha::after{content:'';position:absolute;z-index:-1;left:50%;transform:translateX(-50%);border:2px solid rgba(141,181,242,.3)}
+.cancha::before{top:-4.5rem;width:9rem;height:9rem;border-radius:50%}
+.cancha::after{bottom:-2px;width:56%;height:21%}
+.linea-cancha{display:flex;justify-content:space-evenly;gap:.2rem}
+.puesto-cancha{width:min(5.8rem,24%);text-align:center;font-size:clamp(.76rem,3.3vw,.86rem);line-height:1.15;font-weight:600;min-width:0}
+.puesto-cancha .cara,.puesto-cancha .libre{width:min(3.5rem,100%);aspect-ratio:1;border-radius:50%;margin:0 auto .3rem}
+.puesto-cancha .cara{box-shadow:0 0 0 3px var(--oro)}
+.puesto-cancha .libre{display:grid;place-items:center;box-shadow:inset 0 0 0 2px var(--celeste);color:var(--celeste);font:700 .85rem Anybody,sans-serif;font-stretch:88%;text-transform:uppercase}
+.puesto-cancha b{display:block;font-weight:600;letter-spacing:-.01em;hyphens:auto;overflow-wrap:anywhere}
+.puesto-cancha small{display:block;font-size:.95em;color:var(--celeste);font-variant-numeric:tabular-nums}
+
+/* El plantel que tocó */
+.toca{font:900 clamp(3.6rem,11vw,7rem)/.9 Anybody,sans-serif;font-stretch:135%;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--oro)}
+.toca.gira{color:var(--celeste)}
+.mesa-acciones{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;align-items:center;margin-top:.7rem}
+.mesa-acciones .entrar{margin-top:.4rem;border:0;font-family:inherit;cursor:pointer}
+.liso:disabled{opacity:.5;cursor:default}
+.plantel{margin-top:1rem;max-height:min(33rem,62svh);overflow:auto;overscroll-behavior:contain;background:var(--marino);border-radius:6px;padding:.4rem;scrollbar-color:var(--celeste) transparent;scrollbar-width:thin}
+.plantel h3{margin:0;padding:.8rem .6rem .3rem;font:800 1.05rem Anybody,sans-serif;font-stretch:100%;color:var(--celeste)}
+.plantel button{width:100%;display:grid;grid-template-columns:2.6rem 1fr;gap:.8rem;align-items:center;text-align:left;border:0;border-radius:4px;background:none;color:#fff;font:600 1rem/1.25 'Instrument Sans',sans-serif;padding:.4rem .6rem;cursor:pointer}
+.plantel button:hover{background:var(--azul)}
+.plantel button:disabled{opacity:.45;cursor:default;background:none}
+.plantel .cara{width:2.6rem;height:3rem;border-radius:3px}
+.plantel small{display:block;font-size:.92rem;font-weight:400;color:var(--celeste)}
+
+/* Los partidos */
+.partidos{list-style:none;padding:0;margin:0;display:grid;gap:.6rem}
+.partidos li{background:var(--marino);border-radius:6px;padding:.9rem 1.1rem 1rem}
+.partidos .cual{color:var(--celeste);font-weight:600}
+.partidos .marcador{display:grid;grid-template-columns:1fr auto;gap:.1rem 1rem;margin-top:.25rem;font:800 clamp(1.2rem,2.6vw,1.6rem)/1.2 Anybody,sans-serif;font-stretch:100%;font-variant-numeric:tabular-nums}
+.partidos .marcador small{font:400 1rem 'Instrument Sans',sans-serif;color:var(--celeste)}
+.partidos p{margin-top:.5rem;font-size:.95rem}
+.partidos .ultimo{animation:entra-partido .45s ease-out}
+.partidos .ultimo.gano .marcador{color:var(--oro)}
+@keyframes entra-partido{from{transform:translateY(14px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.partidos .ultimo{animation:none}}
+
+@media (max-width:760px){
+  .tablero{grid-template-columns:minmax(0,1fr);gap:1.3rem;margin-top:1.1rem}
+  #mesa{order:-1}
+  .armado #mesa{order:0}
+  .plantel{max-height:52svh}
+  .cancha{gap:.7rem}
+}

@@ -1,0 +1,48 @@
+/* La Bombonera en 3D: el estadio ocupa toda la pantalla y los controles van arriba y abajo. */
+.tres{overflow:hidden;background:var(--marino)}
+.tres main{position:fixed;inset:0}
+.tres canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;opacity:0;transition:opacity .6s}
+.tres.lista canvas{opacity:1}
+.tres canvas:active{cursor:grabbing}
+.tres canvas:focus-visible{outline-offset:-3px}
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.tres button,.volver{font:600 1rem/1 'Instrument Sans',sans-serif;color:#fff;background:var(--marino);border:0;border-radius:4px;min-height:44px;padding:0 1rem;cursor:pointer;white-space:nowrap}
+.tres button:hover,.volver:hover{background:#0a2c7c}
+.tres button[aria-pressed=true]{background:var(--oro);color:var(--marino)}
+.tres [hidden]{display:none!important}
+.barra-alta{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;align-items:start;gap:.6rem;padding:max(1rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) 0 max(1rem,env(safe-area-inset-left));pointer-events:none}
+.barra-alta>*{pointer-events:auto}
+.volver{display:flex;align-items:center;gap:.4rem;text-decoration:none;padding-left:.6rem}
+.corto{display:none}
+.ajustes{display:flex;gap:.6rem;flex-wrap:wrap;justify-content:flex-end}
+.horas{display:flex;background:var(--marino);border-radius:4px}
+.pie{position:absolute;inset:auto 0 0;padding:0 max(1rem,env(safe-area-inset-right)) max(1rem,env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.7rem;align-items:end;pointer-events:none}
+.pie>*{pointer-events:auto}
+.cartelito{grid-column:1/-1;justify-self:start;display:flex;align-items:center;gap:1.2rem;background:var(--marino);border-radius:6px;padding:.8rem 1rem;max-width:100%}
+.cartelito b{display:block;font:800 1.3rem/1.15 Anybody,sans-serif;font-stretch:100%}
+.cartelito p{font-size:.95rem;line-height:1.35;margin-top:.2rem}
+.cartelito button{background:none;color:var(--oro);padding:0 .3rem;text-decoration:underline;text-underline-offset:.2em}
+.lugares{display:flex;gap:.28rem;overflow-x:auto;scrollbar-width:none;border-radius:4px}
+.lugares button{flex:none}
+.lugares :focus-visible{outline-offset:-3px}
+.partes{display:flex;gap:2px;grid-column:1/-1;justify-self:start;background:var(--marino);border-radius:4px}
+.fundido{position:absolute;inset:0;background:var(--marino);opacity:0;pointer-events:none}
+.cargando{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:2rem;font:800 1.5rem/1.2 Anybody,sans-serif;font-stretch:100%;pointer-events:none}
+.tres dialog{border:0;border-radius:6px;background:#fff;color:var(--marino);max-width:34rem;width:calc(100% - 2rem);max-height:calc(100dvh - 2rem);overflow:auto;padding:1.6rem}
+.tres dialog::backdrop{background:rgba(5,29,86,.6)}
+.tres dialog h2{font-size:1.7rem}
+.tres dialog p{margin-top:.9rem}
+.tres dialog form{margin-top:1.3rem}
+.tres dialog :focus-visible{outline-color:var(--azul)}
+
+@media (max-width:760px){
+  .tres button,.volver{padding:0 .75rem;font-size:.95rem}
+  .volver{padding-left:.4rem}
+  .largo{display:none}
+  .corto{display:inline}
+  .barra-alta{padding-left:.7rem;padding-right:.7rem;padding-top:max(.7rem,env(safe-area-inset-top))}
+  .ajustes{flex-direction:column;align-items:flex-end}
+  .pie{padding-left:.7rem;padding-right:.7rem;grid-template-columns:minmax(0,1fr)}
+  #salir{display:none}   /* ya está «Desde el aire» */
+  .acerca{grid-row:1;justify-self:start;min-height:40px!important}
+}
