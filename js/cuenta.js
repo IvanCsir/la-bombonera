@@ -1,5 +1,5 @@
-// La cuenta para el ranking: se entra con Google o con X por Supabase Auth (OAuth con PKCE, sin biblioteca).
-// Jugar no la necesita. Los proveedores se activan en el panel de Supabase: ver «Ranking» en README.md.
+// La cuenta para el ranking y el álbum: se entra con Google o con X por Supabase Auth (OAuth con PKCE, sin biblioteca).
+// Los juegos del día no la necesitan; el álbum, sí. Los proveedores se activan en el panel de Supabase: ver «Ranking» en README.md.
 import { esc, guardado, JUEGOS } from './base.js';
 
 const BASE = 'https://hullsxudwdqwbyvwgmqg.supabase.co';
@@ -114,7 +114,7 @@ function botones(caja, desde, titulo) {
   caja.innerHTML = `<div class="ingreso"><p><b>${titulo}</b></p>
     <div>${[['google', 'Google'], ['x', 'X']].map(([k, n]) => `<button type="button" class="con-${k}" data-p="${k}">${LOGO[k]}Entrar con ${n}</button>`).join('')}</div>
     <p class="chico" role="status">${aviso}</p>
-    <p class="chico">${ADENTRO ? 'Para entrar con Google, abrí esta página en Chrome o Safari: desde esta aplicación no deja. ' : ''}En el ranking se ve sólo el apodo que elijas. <a href="privacidad.html">Qué guardamos</a></p></div>`;
+    <p class="chico">${ADENTRO ? 'Para entrar con Google, abrí esta página en Chrome o Safari: desde esta aplicación no deja. ' : ''}Los demás ven sólo el apodo que elijas. <a href="privacidad.html">Qué guardamos</a></p></div>`;
   const nota = caja.querySelector('[role=status]'), todos = caja.querySelectorAll('button');
   aviso = '';
   for (const b of todos) b.onclick = async () => {
@@ -130,9 +130,9 @@ addEventListener('pageshow', e => { if (e.persisted) document.querySelectorAll('
 let campos = 0; // el pedido puede estar a la vez en el panel del final y en la ventana del ranking
 function pedirApodo(caja, seguir) {
   const campo = `apodo${++campos}`, idea = (guardado.leer('sesion')?.nombre ?? '').replace(/_/g, ' ').trim().slice(0, 20);
-  caja.innerHTML = `<form class="apodo"><label for="${campo}">Elegí tu apodo para el ranking</label>
+  caja.innerHTML = `<form class="apodo"><label for="${campo}">Elegí tu apodo</label>
     <div><input id="${campo}" name="apodo" maxlength="20" autocomplete="nickname" spellcheck="false" required value="${esc(idea)}"><button>Guardar</button></div>
-    <p class="chico" role="status">Es el mismo para los cuatro juegos y después no se puede cambiar.</p></form>`;
+    <p class="chico" role="status">Es el mismo para el ranking y para el álbum, y después no se puede cambiar.</p></form>`;
   const f = caja.firstChild, nota = f.querySelector('p'), boton = f.querySelector('button');
   f.onsubmit = async e => {
     e.preventDefault();
@@ -148,13 +148,13 @@ function pedirApodo(caja, seguir) {
   };
 }
 
-// El pie de la ventana del ranking: con quién se entró, y cómo salir o borrar todo
+// Al pie del ranking y del álbum: con quién se entró, y cómo salir o borrar todo
 export function pieDeCuenta(caja, seguir) {
   caja.innerHTML = `<p>Entraste como <b>${esc(guardado.leer('apodo'))}</b>. <button type="button" class="liso">Cerrar sesión</button> <button type="button" class="liso">Borrar mi cuenta</button></p>`;
   const [fuera, borrar] = caja.querySelectorAll('button');
   fuera.onclick = async () => { await salir(); seguir(); };
   borrar.onclick = () => {
-    caja.innerHTML = '<p>Se borran tu cuenta, tu apodo y todos tus resultados del ranking. No se puede deshacer.</p><p><button type="button" class="liso">Sí, borrar todo</button> <button type="button" class="liso">No, dejarla</button></p>';
+    caja.innerHTML = '<p>Se borran tu cuenta, tu apodo, todos tus resultados del ranking y tu álbum con sus cambios. No se puede deshacer.</p><p><button type="button" class="liso">Sí, borrar todo</button> <button type="button" class="liso">No, dejarla</button></p>';
     const [si, no] = caja.querySelectorAll('button');
     no.onclick = () => pieDeCuenta(caja, seguir);
     si.onclick = async () => {

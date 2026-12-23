@@ -6,15 +6,18 @@
 /* La mesa: cuántas tenés y los sobres */
 .mesa{display:grid;grid-template-columns:1fr minmax(300px,25rem);gap:1.4rem 3rem;align-items:end}
 .mesa h1{font-size:clamp(2.3rem,5vw,4.2rem)}
-.kiosco label{display:block;font-weight:600;margin-bottom:.4rem}
-.kiosco>div{display:grid;grid-template-columns:1fr auto;gap:.6rem}
-.kiosco select,.kiosco button{height:54px;border:0;border-radius:4px;font:600 1.05rem 'Instrument Sans',sans-serif;padding:0 1rem;min-width:0}
-.kiosco select{background:var(--marino);color:#fff}
-.kiosco button{background:var(--oro);color:var(--marino);font-weight:700;cursor:pointer}
-.kiosco button:hover{background:#ffd65c}
-.kiosco button:disabled{background:var(--marino);color:var(--celeste);cursor:default}
+.kiosco form button{width:100%;height:54px;border:0;border-radius:4px;font:700 1.05rem 'Instrument Sans',sans-serif;padding:0 1rem;background:var(--oro);color:var(--marino);cursor:pointer}
+.kiosco form #abrir:hover{background:#ffd65c}
+.kiosco form #abrir:disabled{background:var(--marino);color:var(--celeste);cursor:default}
+.kiosco form #cambiar{margin-top:.8rem;background:none;color:#fff;box-shadow:inset 0 0 0 2px var(--celeste)}
+.kiosco form #cambiar:hover{background:var(--marino)}
+.kiosco .apodo{margin-top:0}
+.kiosco .apodo button{width:auto;background:var(--oro);color:var(--marino);font-size:1rem;height:48px}
+.kiosco .ingreso{margin-top:0}
+.pie-cuenta{margin-top:1.6rem}
+.pie-cuenta .liso{padding:.35rem .5rem .35rem 0}
 .kiosco p{margin-top:.5rem;font-size:.95rem;font-variant-numeric:tabular-nums}
-.por-pegar{margin-top:1.3rem;font-weight:600}
+.por-pegar{margin-top:1.3rem;scroll-margin-top:.8rem;font-weight:600}
 .por-pegar a{color:var(--oro);display:inline-block;padding:.3rem .1rem}
 
 /* El libro. Todas las hojas miden lo mismo: lo que ocupan --filas de --columnas figuritas (los mismos números están en album.js) */
@@ -154,6 +157,59 @@ button.figu:hover{transform:scale(1.04);box-shadow:0 9px 20px rgba(5,29,86,.4);z
 .salieron .acciones{display:flex;flex-wrap:wrap;gap:.4rem 1.4rem;justify-content:center;align-items:center;margin-top:1.5rem}
 .salieron .entrar,.lupa .entrar{margin-top:0;border:0;font-family:inherit;cursor:pointer}
 
+/* Cambiar con otros */
+.cambios{background:var(--hielo);color:var(--marino);width:min(720px,calc(100vw - 1.2rem));max-height:calc(100dvh - 1.2rem);overflow:auto;overscroll-behavior:contain}
+.cambios>div{padding:1.2rem clamp(1rem,4vw,1.8rem) 1.8rem}
+.cambios :focus-visible{outline-color:var(--azul)}
+.cambios header{display:flex;justify-content:space-between;align-items:center}
+.cambios h2{font-size:clamp(1.6rem,5vw,2.2rem)}
+.cambios h3{margin:0 0 .6rem;font:800 1.2rem/1.2 Anybody,sans-serif;font-stretch:100%;outline:0}
+.cambios .cerrar{width:46px;height:46px;margin-right:-.6rem;border:0;background:none;color:inherit;cursor:pointer;display:grid;place-items:center}
+.cambios section{margin-top:1.5rem}
+.cambios section:empty{display:none}
+.cambios #cHecho{margin-top:.6rem}
+.cambios .liso{flex:none}
+.cambios .entrar{border:0;font-family:inherit;cursor:pointer}
+.cambios .entrar:disabled{opacity:.6;cursor:default}
+.cambios .nota{margin-top:.6rem;font-weight:600}
+.cambios .nota:empty{display:none}
+.hecho{display:flex;flex-wrap:wrap;gap:1.2rem;align-items:center;background:var(--oro);border-radius:4px;padding:1rem}
+.hecho .figu{width:132px;height:196px;flex:none}
+.hecho>div{flex:1 1 14rem}
+.hecho .entrar{background:var(--marino);color:#fff}
+.cambios ul{list-style:none;margin:0;padding:0}
+.mini{display:block;flex:none;width:44px;height:56px}
+.mini .cara{height:100%;border-radius:2px}
+.pedidos li{display:flex;align-items:center;gap:.8rem;padding:.55rem 0}
+.pedidos li+li{border-top:1px solid rgba(5,29,86,.15)}
+.pedidos div{flex:1;min-width:0;overflow-wrap:anywhere}
+.pedidos span{display:block;font-size:.94rem;line-height:1.35}
+.pedidos .nuevo{background:var(--oro);padding:.55rem;border-radius:4px}
+.cambios fieldset{border:0;margin:0 0 1.3rem;padding:0;min-width:0}
+.cambios legend{padding:0;margin-bottom:.6rem;font:800 1.2rem/1.2 Anybody,sans-serif;font-stretch:100%}
+.elegir{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:.8rem .7rem;max-height:23rem;overflow:auto;padding:5px!important}
+.elegir label{position:relative;display:block;cursor:pointer}
+.elegir input{position:absolute;opacity:0}
+.elegir .figu{height:154px}
+.elegir :checked+.figu{outline:4px solid var(--azul);outline-offset:1px}
+.elegir :focus-visible+.figu{outline:3px dashed var(--marino);outline-offset:1px}
+.sobran{display:block;margin-top:.35rem;font-size:.88rem;text-align:center}
+.opcion{display:flex;gap:.7rem;align-items:flex-start;padding:.45rem 0;cursor:pointer}
+.cambios :is(.opcion,.resultados) input{flex:none;width:20px;height:20px;margin:.2rem 0 0;accent-color:var(--azul)}
+.opcion b,.resultados b{display:block}
+#cBuscar{margin-top:.7rem}
+#cBuscar>label{display:block;font-weight:600;margin-bottom:.4rem}
+#cTexto{width:100%;height:50px;border:0;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(5,29,86,.35);padding:0 1rem;background:#fff;color:var(--marino);font:600 1.05rem 'Instrument Sans',sans-serif}
+.cambios .elegidas{display:flex;flex-wrap:wrap;gap:.4rem;max-height:9rem;overflow:auto}
+.elegidas:not(:empty){margin-bottom:.8rem!important}
+.elegidas button{border:0;border-radius:4px;background:var(--marino);color:#fff;font:600 .95rem 'Instrument Sans',sans-serif;padding:.5rem .7rem;cursor:pointer;text-align:left}
+.resultados{margin-top:.5rem}
+.resultados ul{max-height:19rem;overflow:auto;background:#fff;border-radius:4px}
+.resultados label{display:flex;gap:.8rem;align-items:center;padding:.4rem .8rem;cursor:pointer}
+.resultados label:hover{background:#d2dff4}
+.resultados span{font-size:.92rem;line-height:1.3}
+.resultados b{font-size:1rem}
+
 /* Una de cerca */
 .lupa{background:var(--hielo);color:var(--marino);max-height:calc(100dvh - 1.6rem);overflow:auto}
 .lupa>div{position:relative;display:grid;grid-template-columns:auto 1fr;gap:1.4rem;padding:1.5rem;align-items:center}
@@ -170,7 +226,8 @@ button.figu:hover{transform:scale(1.04);box-shadow:0 9px 20px rgba(5,29,86,.4);z
 .lupa p{margin-top:.6rem}
 .lupa .credito{font-size:.88rem}
 .lupa .cerrar+.datos{grid-column:1/-1}
-.lupa .entrar{margin-top:1.1rem}
+.lupa .entrar{margin-top:1.1rem;border:0;font-family:inherit;cursor:pointer}
+.lupa .acciones{display:flex;flex-wrap:wrap;gap:0 1.2rem;align-items:baseline}
 
 @media (max-width:860px){
   .mesa{grid-template-columns:1fr;align-items:start}

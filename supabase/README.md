@@ -48,6 +48,10 @@ En la pantalla de Google figura `hullsxudwdqwbyvwgmqg.supabase.co` hasta que Goo
 
 En la misma pantalla de proveedores, desactivá **Email**. No es obligatorio, porque la base sólo acepta cuentas de Google y de X, pero evita que se creen usuarios que no sirven para nada.
 
+## Crear la base de cero
+
+En el SQL Editor, en este orden: `juegos.sql` (ranking y cuentas), `album.sql` (álbum y cambios) y `figuritas.sql` (las figuritas que existen). Este último se vuelve a ejecutar cada vez que cambia el álbum.
+
 ## Probar
 
 Terminá un juego en `http://localhost:8139`, entrá con cada cuenta, elegí un apodo y fijate que aparezca en el ranking. Para dejarlo limpio, «Borrar mi cuenta» al pie de esa ventana.

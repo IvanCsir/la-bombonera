@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b3a9b">
 <title>El álbum de figuritas de Boca, año por año</title>
-<meta name="description" content="Los jugadores de Boca de 1908 a hoy, con fotos de cada época y los campeonatos. Dos sobres de figuritas gratis por día.">
+<meta name="description" content="Los jugadores de Boca de 1908 a hoy, con fotos de cada época y los campeonatos. Dos sobres de figuritas gratis por día, y las repetidas se cambian con otros hinchas.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9'%3E%3Cpath fill='%230b3a9b' d='M0 0h9v9H0z'/%3E%3Cpath fill='%23ffc629' d='M0 3h9v3H0z'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,15 +23,16 @@
       <h1 id="tAlbum">El álbum</h1>
       <p class="bajada" id="estado">Cargando el álbum…</p>
     </div>
-    <form class="kiosco" id="kiosco" hidden>
-      <label for="epoca">¿De qué época?</label>
-      <div>
-        <select id="epoca"></select>
+    <div class="kiosco">
+      <div id="cuenta"></div>
+      <form id="kiosco" hidden>
         <button type="submit" id="abrir">Abrir un sobre</button>
-      </div>
-      <p id="proximo"></p>
-    </form>
+        <p id="proximo"></p>
+        <button type="button" id="cambiar">Cambiar figuritas</button>
+      </form>
+    </div>
   </section>
+  <p class="por-pegar" id="avisoCambio" role="status" hidden></p>
   <p class="por-pegar" id="porPegar" hidden></p>
 
   <article class="libro" id="libro" aria-live="polite" hidden>
@@ -52,12 +53,14 @@
 
   <details class="reglas">
     <summary>Cómo funciona</summary>
-    <p>Todos los días hay dos sobres nuevos, a partir de las 0 h de Argentina. Cada uno trae doce figuritas de la época que elijas. Si un día no entrás, se guardan: se juntan hasta seis.</p>
+    <p>Para juntar figuritas hay que entrar con Google o con X. Todos los días hay dos sobres nuevos, a partir de las 0 h de Argentina. Cada uno trae doce figuritas al azar, de cualquier año. Si un día no entrás, se guardan: se juntan hasta seis.</p>
     <p>Cada año tiene la foto del equipo y a los que jugaron un partido oficial. Faltan algunos, casi todos de antes de 1931, porque no encontramos su foto. Un jugador tiene una figurita por cada año que jugó.</p>
-    <p>Los trofeos internacionales tienen su propia hoja. Cada copa sale en los sobres de su época.</p>
-    <p>Las repetidas sirven: con tres podés conseguir la que te falte. Tocá su lugar vacío en la hoja y cambialas ahí mismo.</p>
-    <p>El álbum queda guardado en este navegador. Si borrás los datos de navegación o entrás desde otro aparato, empezás de nuevo.</p>
+    <p>Los trofeos internacionales tienen su propia hoja. Las copas también salen en los sobres, mezcladas con las demás.</p>
+    <p>Las repetidas se cambian con otros hinchas, una por una. En «Cambiar figuritas» elegís la que ofrecés y por cuáles la cambiás: una, varias o cualquiera que te falte. Si alguien ofrece una de esas y busca la tuya, el cambio se hace solo, aunque no estén conectados. Entre varios, va primero el pedido más viejo. Mientras espera, la que ofreciste queda guardada; si cancelás, vuelve.</p>
+    <p>También podés conseguir la que te falte con tres repetidas. Tocá su lugar vacío en la hoja y cambialas ahí mismo.</p>
+    <p>El álbum queda en tu cuenta: es el mismo en el celular y en la computadora.</p>
   </details>
+  <div class="pie-cuenta" id="pieCuenta"></div>
 </main>
 <footer>
   <div class="ancho">
@@ -69,6 +72,7 @@
 </footer>
 <dialog class="apertura" id="apertura" aria-label="Sobre de figuritas"></dialog>
 <dialog class="lupa" id="lupa" aria-label="Figurita"></dialog>
+<dialog class="cambios" id="cambios" aria-label="Cambiar figuritas"></dialog>
 <script type="module" src="js/album.js"></script>
 </body>
 </html>
