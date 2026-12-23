@@ -5,7 +5,7 @@ import { CIMA, FOSO, PANTALLA, azar, copias, enU, giroHacia, lienzo } from './pl
 import { Obra, frente, materiales } from './obra.js';
 import { escudo, shield } from './interior.js';
 import { envejecer } from './materia.js';
-import { AZUL, AZUL_OSC, ORO } from './tribunas.js';
+import { AZUL, AZUL_OSC } from './tribunas.js';
 
 export const palcos = new THREE.Group(), zonaPalcos = [];
 const M = (color, x) => envejecer(new THREE.MeshStandardMaterial({ color, roughness: .8, ...x }), { mugre: .28, chorreo: .35, base: .35, relieve: .4 });
@@ -155,22 +155,31 @@ for (const u of [.026, .2, .4, .6, .8, .974]) { // dos en cada popular, enfrenta
 palcos.add(copias(new THREE.PlaneGeometry(1, 1), mLuz, focos), copias(new THREE.BoxGeometry(1, 1, 1), M('#232a38'), carcasas));
 { const o = new THREE.Mesh(mergeGeometries(barras), claro); o.castShadow = true; palcos.add(o); }
 
-// el cartel electrónico, sobre la Natalio Pescia
+// el cartel electrónico, sobre la Natalio Pescia: la pantalla y, abajo, el letrero del club
 const mPantalla = new THREE.MeshBasicMaterial({ color: '#0a0f1c' });
 {
   const p = enU(PANTALLA, 37), g = new THREE.Group(); // en el medio, entre los dos grupos de faroles
-  caja(18, 13, 2.4, 0, 8.5, 0, M('#171b24'), g); caja(14.5, 9.2, .2, 0, 9, 1.25, M('#0a0f1c'), g);
-  for (const x of [-6, 6]) caja(.8, 5, 1.6, x, 1, 0, M(AZUL_OSC), g);
-  const s = new THREE.Mesh(new THREE.PlaneGeometry(14, 8.75), mPantalla); s.position.set(0, 9, 1.4); g.add(s);
-  { const e = new THREE.Mesh(new THREE.PlaneGeometry(8.6 * shield.userData.proporcion, 8.6), new THREE.MeshStandardMaterial({ map: shield, transparent: true, roughness: .7 })); e.position.set(0, 8.7, -1.26); e.rotation.y = Math.PI; g.add(e); } // el escudo, del lado de la calle
+  caja(20, 7.2, 2.4, 0, 10.4, 0, M('#171b24'), g); caja(17.8, 4, 2, 0, 4.8, -.2, M('#141c2e'), g);
+  for (const x of [-7.4, 7.4]) caja(1.5, 4.4, 1.6, x, .8, -.2, M(AZUL_OSC), g);
+  const s = new THREE.Mesh(new THREE.PlaneGeometry(17.6, 6.4), mPantalla); s.position.set(0, 10.4, 1.3); g.add(s);
+  const club = lienzo(1408, 300, (c, w, h) => { c.fillStyle = '#141c2e'; c.fillRect(0, 0, w, h); c.fillStyle = '#ece2a4'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = "500 108px 'Instrument Sans',sans-serif"; c.fillText('CLUB ATLÉTICO', w / 2, 92, w - 120); c.font = "700 138px 'Instrument Sans',sans-serif"; c.fillText('BOCA JUNIORS', w / 2, 214, w - 120); });
+  const l = new THREE.Mesh(new THREE.PlaneGeometry(17.6, 3.75), new THREE.MeshStandardMaterial({ map: club, emissive: '#fff', emissiveMap: club, emissiveIntensity: .3, roughness: .7 })); l.position.set(0, 4.8, .9); g.add(l);
+  { const e = new THREE.Mesh(new THREE.PlaneGeometry(8.6 * shield.userData.proporcion, 8.6), new THREE.MeshStandardMaterial({ map: shield, transparent: true, roughness: .7 })); e.position.set(0, 8.5, -1.26); e.rotation.y = Math.PI; g.add(e); } // el escudo, del lado de la calle
   g.position.set(p.x, CIMA - .4, p.z); g.rotation.y = giroHacia(-p.nx, -p.nz); palcos.add(g);
 }
-export function pantalla(p, fecha) { // el último partido en la Bombonera
-  mPantalla.map = lienzo(1024, 640, (c, w, h) => {
-    c.fillStyle = '#061640'; c.fillRect(0, 0, w, h); c.fillStyle = ORO; c.fillRect(0, h - 26, w, 26);
-    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.font = "900 260px Anybody,'Arial Black',sans-serif"; c.fillText(`${p.gf}-${p.gc}`, w / 2, 340);
-    c.fillStyle = '#ffd04a'; c.font = "800 78px Anybody,'Arial Black',sans-serif"; c.fillText(`Boca - ${p.rival}`, w / 2, 125, w - 80);
-    c.fillStyle = '#c9dafa'; c.font = "600 52px 'Instrument Sans',sans-serif"; c.fillText(fecha, w / 2, 530);
+export async function pantalla() { // el último Boca-River en la Bombonera (1/11/2026), escrito a mano
+  const [boca, river, torneo] = await Promise.all(['boca.webp', 'river.webp', 'torneo.svg'].map(async n => { const i = new Image(); i.src = `fotos/pantalla/${n}`; await i.decode().catch(() => console.error(`Sin el escudo de la pantalla: ${n}`)); return i; }));
+  mPantalla.map = lienzo(1408, 512, (c, w, h) => {
+    const g = c.createLinearGradient(0, 0, w, 0); g.addColorStop(0, '#06281f'); g.addColorStop(.5, '#0b4a35'); g.addColorStop(1, '#06281f'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    const ficha = (i, x, y, alto) => { if (i.naturalWidth) { const a = alto * i.naturalWidth / i.naturalHeight; c.drawImage(i, x - a / 2, y - alto / 2, a, alto); } };
+    const texto = (t, x, y, fuente, color = '#fff') => { c.font = fuente; c.fillStyle = color; c.fillText(t, x, y); return c.measureText(t).width; };
+    c.textBaseline = 'middle';
+    texto('TORNEO CLAUSURA 2026 · FECHA 15', 50, 42, "600 40px 'Instrument Sans',sans-serif");
+    let x = 50; for (const [t, color, peso] of [['BOCA JUNIORS', '#ff9a3c', 800], [' vs ', '#fff', 500], ['RIVER PLATE', '#ff9a3c', 800]]) x += texto(t, x, 104, `${peso} condensed 68px Anybody,'Arial Black',sans-serif`, color);
+    ficha(torneo, w - 278, 78, 124); c.fillStyle = '#0aeefb'; c.fillRect(w - 224, 24, 4, 104);
+    texto('TORNEO', w - 204, 52, "700 38px 'Instrument Sans',sans-serif"); texto('2026', w - 204, 98, "500 38px 'Instrument Sans',sans-serif");
+    ficha(boca, 250, 326, 330); ficha(river, w - 250, 326, 330);
+    c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = "900 230px Anybody,'Arial Black',sans-serif"; c.fillText('1 - 0', w / 2, 336, 470);
   });
   mPantalla.color.set('#fff'); mPantalla.needsUpdate = true;
 }

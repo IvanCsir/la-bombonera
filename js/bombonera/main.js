@@ -264,10 +264,7 @@ marcar('arriba');
 
 await Promise.all([
   levantar(chico).catch(e => console.error('Sin el barrio:', e)),
-  fetch('datos/partidos.json').then(r => r.json()).then(d => {
-    const i = Object.fromEntries(d.campos.map((k, n) => [k, n])), f = d.partidos.filter(p => d.canchas[p[i.cancha]] === 'Boca Juniors').at(-1), [a, m, dia] = f[i.fecha].split('-');
-    pantalla({ gf: f[i.gf], gc: f[i.gc], rival: f[i.rival] }, `${+dia}/${+m}/${a}`);
-  }).catch(e => console.error('Sin el último partido:', e)),
+  pantalla(),
 ]);
 const luz = new URLSearchParams(location.search).get('luz') ?? '', entra = Object.hasOwn(HORAS, luz); // desde la portada se llega con su luz y ya parado en el campo
 hora(entra ? luz : 'dia');
