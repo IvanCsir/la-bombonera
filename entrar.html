@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b3a9b">
+<meta name="robots" content="noindex">
+<title>Entrando a La Bombonera</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b3a9b;color:#fff;font:600 1.1rem system-ui,sans-serif}a{color:inherit}</style>
+<script>
+// Google vuelve siempre acá, porque pide una dirección fija. De acá se sigue a la página de la que se había salido,
+// con la respuesta en el # (no viaja a ningún servidor); la lee js/cuenta.js.
+let ida = null;
+try { ida = JSON.parse(localStorage.getItem('bombonera.entrando')); } catch { /* sin permiso para guardar */ }
+location.replace(location.hash.length > 1 ? (ida?.pagina ?? 'album.html') + location.hash : './');
+</script>
+</head>
+<body><p>Entrando… <noscript><a href="./">Volver al inicio</a></noscript></p></body>
+</html>

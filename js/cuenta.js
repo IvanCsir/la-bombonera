@@ -1,9 +1,10 @@
-// La cuenta para el ranking y el álbum: se entra con Google o con X por Supabase Auth (OAuth con PKCE, sin biblioteca).
+// La cuenta para el ranking y el álbum: se entra con Google o con X y la sesión la da Supabase Auth, sin biblioteca.
 // Los juegos del día no la necesitan; el álbum, sí. Los proveedores se activan en el panel de Supabase: ver «Ranking» en README.md.
 import { esc, guardado, JUEGOS } from './base.js';
 
 const BASE = 'https://hullsxudwdqwbyvwgmqg.supabase.co';
 const CLAVE = 'sb_publishable_q-IvXhfmbgpr8z1IkOiaKg_0uEKwAfE'; // publicable: es pública por diseño
+const GOOGLE = '227740000032-stnhetftm4sjc0296s1lkfk2op84ooij.apps.googleusercontent.com'; // el ID de cliente, también público
 
 export const conCuenta = () => !!guardado.leer('sesion');
 let aviso = ''; // por qué no se pudo entrar, para mostrarlo una vez al lado de los botones
@@ -55,22 +56,30 @@ export async function llamar(funcion, datos = {}) {
 const base64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 // Deja listo el enlace de un proveedor. Tiene que ser un enlace de verdad, sin nada en el medio al tocarlo:
 // si se navega con JavaScript después de esperar algo, el celular no abre la aplicación de X y sigue en el navegador.
+// X pasa por Supabase (PKCE). Google va y vuelve directo a entrar.html, para que su pantalla nombre este sitio y no
+// el dominio de Supabase; trae un token firmado que Supabase cambia por la sesión.
 async function prepararEntrada(a, proveedor, desde) {
   const verificador = base64(crypto.getRandomValues(new Uint8Array(32)));
-  const desafio = base64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verificador)));
+  const huella = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verificador));
+  if (proveedor === 'google') {
+    a.onclick = () => guardado.poner('entrando', { verificador, desde, pagina: location.pathname + location.search });
+    const nonce = [...new Uint8Array(huella)].map(n => n.toString(16).padStart(2, '0')).join('');
+    a.href = `https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({ client_id: GOOGLE, response_type: 'id_token', scope: 'openid email profile', redirect_uri: new URL('../entrar.html', import.meta.url).href, nonce })}`;
+    return;
+  }
   a.onclick = () => guardado.poner('entrando', { verificador, desde });
-  a.href = `${BASE}/auth/v1/authorize?${new URLSearchParams({ provider: proveedor, redirect_to: location.origin + location.pathname + location.search, code_challenge: desafio, code_challenge_method: 's256' })}`;
+  a.href = `${BASE}/auth/v1/authorize?${new URLSearchParams({ provider: proveedor, redirect_to: location.origin + location.pathname + location.search, code_challenge: base64(huella), code_challenge_method: 's256' })}`;
 }
 
-// Al volver de Google o de X la dirección trae ?code=... o ?error=...; `volvio` dice desde dónde se había ido.
+// Al volver de Google o de X la dirección trae ?code=... (X), #id_token=... (Google) o error=...; `volvio` dice desde dónde se había ido.
 export let volvio = null;
 const vuelta = (async () => {
-  const u = new URL(location.href), h = new URLSearchParams(u.hash.slice(1)), codigo = u.searchParams.get('code'), error = u.searchParams.get('error') ?? h.get('error');
-  if (!codigo && !error) return;
+  const u = new URL(location.href), h = new URLSearchParams(u.hash.slice(1)), codigo = u.searchParams.get('code'), ficha = h.get('id_token'), error = u.searchParams.get('error') ?? h.get('error');
+  if (!codigo && !ficha && !error) return;
   const ida = guardado.leer('entrando');
   guardado.poner('entrando', null);
   for (const k of ['code', 'error', 'error_code', 'error_description']) u.searchParams.delete(k);
-  if (h.has('error')) u.hash = '';
+  if (ficha || h.has('error')) u.hash = '';
   history.replaceState(null, '', u);
   if (!ida) { // no se salió de acá: la aplicación de X vuelve al navegador predeterminado, que puede ser otro
     if (!conCuenta()) { volvio = 'ranking'; aviso = 'El ingreso empezó en otro navegador y no se pudo completar. Probá de nuevo desde acá.'; }
@@ -79,7 +88,7 @@ const vuelta = (async () => {
   volvio = ida.desde;
   if (error) { aviso = error === 'access_denied' ? 'Cancelaste el ingreso. Podés probar de nuevo.' : 'No se pudo entrar. Probá de nuevo o usá la otra cuenta.'; return; }
   olvidar();
-  try { await pedirToken('pkce', { auth_code: codigo, code_verifier: ida.verificador }); }
+  try { await (ficha ? pedirToken('id_token', { provider: 'google', id_token: ficha, nonce: ida.verificador }) : pedirToken('pkce', { auth_code: codigo, code_verifier: ida.verificador })); }
   catch (e) { console.warn(e); aviso = 'No se pudo entrar. Probá de nuevo.'; }
 })();
 

@@ -28,10 +28,10 @@ Sin esto, al volver de Google o de X se cae en otra página y no queda iniciada 
    - **Branding**: nombre del sitio, tu mail de soporte y las direcciones del sitio, privacidad y condiciones.
    - **Audience**: tipo **External**, y después **Publish app**. Si queda en prueba, sólo entran los mails que cargues a mano.
    - **Data Access**: `openid`, `email` y `profile`. Ninguno más.
-2. En [Clients → Create client](https://console.cloud.google.com/auth/clients/create): tipo **Web application**, y en **Authorized redirect URIs** la dirección de retorno.
-3. Copiá el ID y el secreto en [Supabase → Sign In / Providers](https://supabase.com/dashboard/project/hullsxudwdqwbyvwgmqg/auth/providers) → **Google**, activalo y guardá.
+2. En [Clients → Create client](https://console.cloud.google.com/auth/clients/create): tipo **Web application**, y en **Authorized redirect URIs** `https://ivancsir.github.io/la-bombonera/entrar.html` y, para probar en la compu, `http://localhost:8139/entrar.html`. Google vuelve directo al sitio y no a la dirección de retorno de Supabase, que es sólo para X.
+3. Copiá el ID y el secreto en [Supabase → Sign In / Providers](https://supabase.com/dashboard/project/hullsxudwdqwbyvwgmqg/auth/providers) → **Google**, activalo y guardá. El ID va también en `GOOGLE`, en `js/cuenta.js`: es público. El secreto, no.
 
-En la pantalla de Google figura `hullsxudwdqwbyvwgmqg.supabase.co` hasta que Google verifique la marca.
+En la pantalla de Google figura `ivancsir.github.io`. Para que diga el nombre del sitio, Google tiene que verificar la marca.
 
 ## 3. X
 
