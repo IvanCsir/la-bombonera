@@ -53,15 +53,13 @@ export async function llamar(funcion, datos = {}) {
 
 // ---- Entrar y salir ----
 const base64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-async function entrar(proveedor, desde) {
+// Deja listo el enlace de un proveedor. Tiene que ser un enlace de verdad, sin nada en el medio al tocarlo:
+// si se navega con JavaScript después de esperar algo, el celular no abre la aplicación de X y sigue en el navegador.
+async function prepararEntrada(a, proveedor, desde) {
   const verificador = base64(crypto.getRandomValues(new Uint8Array(32)));
   const desafio = base64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verificador)));
-  const url = `${BASE}/auth/v1/authorize?${new URLSearchParams({ provider: proveedor, redirect_to: location.origin + location.pathname + location.search, code_challenge: desafio, code_challenge_method: 's256' })}`;
-  // si el proveedor no está activado, Supabase contesta un error en crudo: mejor avisar acá que mandar a esa página
-  const r = await fetch(url, { redirect: 'manual' }).catch(() => null);
-  if (r && r.type !== 'opaqueredirect' && r.status >= 400) throw new Error('proveedor apagado');
-  guardado.poner('entrando', { verificador, desde });
-  location.assign(url);
+  a.onclick = () => guardado.poner('entrando', { verificador, desde });
+  a.href = `${BASE}/auth/v1/authorize?${new URLSearchParams({ provider: proveedor, redirect_to: location.origin + location.pathname + location.search, code_challenge: desafio, code_challenge_method: 's256' })}`;
 }
 
 // Al volver de Google o de X la dirección trae ?code=... o ?error=...; `volvio` dice desde dónde se había ido.
@@ -74,7 +72,10 @@ const vuelta = (async () => {
   for (const k of ['code', 'error', 'error_code', 'error_description']) u.searchParams.delete(k);
   if (h.has('error')) u.hash = '';
   history.replaceState(null, '', u);
-  if (!ida) return; // no se salió de acá: el código no es de este navegador
+  if (!ida) { // no se salió de acá: la aplicación de X vuelve al navegador predeterminado, que puede ser otro
+    if (!conCuenta()) { volvio = 'ranking'; aviso = 'El ingreso empezó en otro navegador y no se pudo completar. Probá de nuevo desde acá.'; }
+    return;
+  }
   volvio = ida.desde;
   if (error) { aviso = error === 'access_denied' ? 'Cancelaste el ingreso. Podés probar de nuevo.' : 'No se pudo entrar. Probá de nuevo o usá la otra cuenta.'; return; }
   olvidar();
@@ -112,20 +113,12 @@ export async function pedirCuenta(caja, { desde, seguir, titulo }) {
 
 function botones(caja, desde, titulo) {
   caja.innerHTML = `<div class="ingreso"><p><b>${titulo}</b></p>
-    <div>${[['google', 'Google'], ['x', 'X']].map(([k, n]) => `<button type="button" class="con-${k}" data-p="${k}">${LOGO[k]}Entrar con ${n}</button>`).join('')}</div>
+    <div>${[['google', 'Google'], ['x', 'X']].map(([k, n]) => `<a class="con-${k}" data-p="${k}">${LOGO[k]}Entrar con ${n}</a>`).join('')}</div>
     <p class="chico" role="status">${aviso}</p>
     <p class="chico">${ADENTRO ? 'Para entrar con Google, abrí esta página en Chrome o Safari: desde esta aplicación no deja. ' : ''}Los demás ven sólo el apodo que elijas. <a href="privacidad.html">Qué guardamos</a></p></div>`;
-  const nota = caja.querySelector('[role=status]'), todos = caja.querySelectorAll('button');
   aviso = '';
-  for (const b of todos) b.onclick = async () => {
-    todos.forEach(x => { x.disabled = true; });
-    nota.textContent = 'Abriendo…';
-    try { await entrar(b.dataset.p, desde); }
-    catch (e) { console.warn(e); nota.textContent = `Por ahora no se puede entrar con ${b.dataset.p === 'x' ? 'X' : 'Google'}. Probá más tarde o con la otra cuenta.`; todos.forEach(x => { x.disabled = false; }); }
-  };
+  for (const a of caja.querySelectorAll('[data-p]')) prepararEntrada(a, a.dataset.p, desde);
 }
-// volver con el botón de atrás del navegador trae la página como quedó, con los botones apagados
-addEventListener('pageshow', e => { if (e.persisted) document.querySelectorAll('.ingreso button').forEach(b => { b.disabled = false; }); });
 
 let campos = 0; // el pedido puede estar a la vez en el panel del final y en la ventana del ranking
 function pedirApodo(caja, seguir) {

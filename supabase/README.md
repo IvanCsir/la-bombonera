@@ -1,6 +1,6 @@
 # Activar el ingreso con Google y con X
 
-Se hace una sola vez. La página ya está lista: mientras un proveedor esté apagado, su botón avisa que por ahora no se puede entrar.
+Se hace una sola vez. La página ya está lista. Los dos proveedores tienen que estar activados: con uno apagado, su botón lleva a un error de Supabase.
 
 Los secretos van sólo en el panel de Supabase, nunca en el código ni en este repositorio.
 
