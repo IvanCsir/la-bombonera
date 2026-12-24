@@ -22,11 +22,12 @@ import { ruido } from './materia.js';
 const $ = id => document.getElementById(id), V = (x, y, z) => new THREE.Vector3(x, y, z);
 const calma = matchMedia('(prefers-reduced-motion: reduce)');
 const lienzo = $('c');
-const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: !chico, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: false, powerPreference: 'high-performance' });
 renderer.debug.checkShaderErrors = location.hostname === 'localhost'; // leer los errores de cada shader frena más de un segundo: sólo al desarrollar
-renderer.setPixelRatio(Math.min(devicePixelRatio,liviano ? 1 : chico ? 1.5 : 2));
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
-renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.36; const foto = revelado(renderer, chico); if (liviano) foto.contacto(false);
+// Sin aceleración por hardware todo lo dibuja el procesador: va sin sombras, sin barrio y en el nivel mínimo, y se avisa cómo prenderla
+const sinPlaca = (() => { const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return /swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); })();
+renderer.shadowMap.enabled = !sinPlaca; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.36; const foto = revelado(renderer, chico);
 const escena = new THREE.Scene(); escena.fog = new THREE.Fog('#cfe0ee', 700, 9500);
 const camara = new THREE.PerspectiveCamera(42, 1, .25, 16000); camara.rotation.order = 'YXZ';
 escena.add(estadio, campo, palcos, barrio, banco, ...salas.map(s => s.grupo));
@@ -97,7 +98,7 @@ const enLaCalle = p => p.y < 5 && (Math.abs(p.x) > 91 || p.z < -42 || p.z > 79);
 // Adentro: la sala que hay bajo un punto. Las que no se ven desde afuera se prenden al entrar.
 const rayo = new THREE.Raycaster(), mallas = () => salas.flatMap(s => s.grupo.visible ? s.grupo.children.filter(o => o.isMesh && !o.isInstancedMesh && !o.userData.pasa) : []);
 let sala = null;
-const abrir = (si, lejos) => { for (const s of salas) s.grupo.visible = si || (lejos ? s === salas[0] : s.siempre); }; // desde el aire solo se ve el hall, por el vidrio
+const abrir = (si, lejos) => { for (const s of salas) s.grupo.visible = si || !sinPlaca && (lejos ? s === salas[0] : s.siempre); }; // desde el aire solo se ve el hall, por el vidrio
 function salaEn(p) { abrir(true); rayo.set(p, V(0, -1, 0)); rayo.far = 3.2; const h = rayo.intersectObjects(mallas(), false).find(h => h.object.userData.suelo); rayo.far = Infinity; return h?.object.userData.sala ?? null; }
 abrir(false, true);
 function volar(p, a, fov, fin, camina, corre = 0) {
@@ -229,28 +230,52 @@ addEventListener('keydown', ev => { if (ev.key === 'Escape' && modo === 'lugar' 
 // ---------- La gente ----------
 let gente = null;
 $('gente').onclick = () => {
-  if (!gente) { gente = llenar(chico); gente.visible = false; escena.add(gente); }
-  gente.visible = !gente.visible; butacas.visible = !gente.visible;
+  if (!gente) { gente = llenar(chico || nivel > 2); gente.visible = false; escena.add(gente); }
+  gente.visible = !gente.visible; ajustar();
   $('gente').setAttribute('aria-pressed', gente.visible); $('gente').textContent = gente.visible ? 'Vaciar la cancha' : 'Llenar la cancha';
   if (aca) hacerLugar(aca); sucio = true;
 };
 if (calma.matches) salto.fuerza.value = 0;
 
 // ---------- El bucle ----------
-new ResizeObserver(() => { const w = lienzo.clientWidth, h = lienzo.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camara.aspect = w / h; if (modo === 'aire' && !vuelo) { camara.fov = fovAire(); correr(corrimiento()); } camara.updateProjectionMatrix(); if (modo === 'aire' && !vuelo && !tocado) { camara.position.copy(AIRE()); orbita.update(); } sucio = true; }).observe(lienzo);
+new ResizeObserver(() => { const w = lienzo.clientWidth, h = lienzo.clientHeight; if (!w || !h) return; ajustar(); renderer.setSize(w, h, false); camara.aspect = w / h; if (modo === 'aire' && !vuelo) { camara.fov = fovAire(); correr(corrimiento()); } camara.updateProjectionMatrix(); if (modo === 'aire' && !vuelo && !tocado) { camara.position.copy(AIRE()); orbita.update(); } sucio = true; }).observe(lienzo);
 let tocado = false; orbita.addEventListener('start', () => tocado = true);
-// Si el equipo no llega a unos 35 cuadros por segundo, se baja la resolución de a poco.
-let libre = 1, viveza = 1, previo = 0, lentos = 0, medidos = 0;
-function cuidar(ahora) {
-  const d = ahora - previo; previo = ahora; if (d > 250 || !document.hasFocus()) return; // recién arrancado, o ventana de fondo: ahí es el navegador el que frena
-  medidos++; if (d > 28) lentos++;
-  if (medidos < 45) return;
-  const r = renderer.getPixelRatio(); if (lentos > 25) { if (r > .75) /* de un salto en el celular: cada cambio rehace los buffers */ renderer.setPixelRatio(chico ? (r > 1 ? 1 : .75) : Math.max(.75, r * .8)); else foto.contacto(false); }
-  medidos = lentos = 0;
+let libre = 1, viveza = 1;
+// Si el equipo no llega (o la placa está ocupada transmitiendo), se baja de nivel: primero la resolución y el suavizado,
+// después las sombras de contacto y al final los detalles (0: sin árboles ni postes; -1: tampoco butacas). [millones de píxeles, por punto de pantalla, suavizado, contacto, detalles]
+const NIVELES = chico ? [[9, 1.5, 2, 1, 1], [9, 1, 2, 1, 1], [9, 1, 0, 0, 1], [9, .75, 0, 0, 1], [9, .6, 0, 0, 0], [9, .5, 0, 0, -1]]
+  : [[3.7, 2, 4, 1, 1], [1.6, 1, 2, 1, 1], [1.1, 1, 2, 0, 1], [.7, 1, 0, 0, 1], [.45, 1, 0, 0, 0], [.25, 1, 0, 0, -1]];
+const menudo = () => [...barrio.children, ...campo.children].filter(o => o.isInstancedMesh || o.geometry?.isInstancedBufferGeometry); // árboles, cordones, postes y briznas
+let nivel = 0, clavado = false, subio = false;
+function ajustar() {
+  const [mp, tope, suaviza, contacto, detalles] = NIVELES[nivel], w = lienzo.clientWidth || 1, h = lienzo.clientHeight || 1, r = Math.min(devicePixelRatio, tope, Math.sqrt(mp * 1e6 / (w * h)));
+  if (Math.abs(renderer.getPixelRatio() - r) > .01) renderer.setPixelRatio(r); foto.muestras(suaviza); foto.contacto(!!contacto); for (const o of menudo()) o.visible = detalles > 0; butacas.visible = detalles >= 0 && !gente?.visible; sucio = true;
+}
+const ponerNivel = n => { nivel = Math.max(0, Math.min(NIVELES.length - 1, n)); try { sessionStorage.setItem('bombonera.nivel', nivel); } catch {} ajustar(); };
+let suma = 0, cuantos = 0, peor = 0, seguido = false, media = 0, espera = 600, bien = 0, techo = 0; // techo: el mejor nivel que este equipo aguantó
+const cuentaNueva = () => { suma = cuantos = peor = 0; };
+function cuidar(d) { // d: lo que tardó este cuadro, si el anterior también se dibujó
+  if (clavado) return; if (d > 800) return cuentaNueva(); // ventana tapada: ahí es el navegador el que frena
+  if (espera > 0) { espera -= d; return; } // al arrancar y después de cada cambio se rehacen los buffers: ese tirón no cuenta
+  suma += d; cuantos++; peor = Math.max(peor, d); if (cuantos < 8 || suma < 700) return;
+  const m = (suma - peor) / (cuantos - 1), lapso = suma; cuentaNueva();
+  if (m <= 25) { // si fue un apuro pasajero, tras seis segundos fluidos vuelve a subir de a uno
+    media = 0; bien = m < 19 ? bien + lapso : 0; if (bien > 6000 && nivel > techo) { bien = 0; subio = true; ponerNivel(nivel - 1); espera = 400; } return;
+  }
+  bien = 0; if (subio) techo = nivel + 1; subio = false; if (nivel === NIVELES.length - 1) return;
+  if (media && m > 31 && m < 35.5 && Math.abs(m - media) < 1) { clavado = true; return ponerNivel(nivel - 1); } // el navegador ahorra batería a 30 por segundo: bajar no sirve
+  media = m; ponerNivel(nivel + (m > 90 ? 3 : m > 45 ? 2 : 1)); espera = 400;
+}
+{
+  let guardado = 0; try { guardado = +sessionStorage.getItem('bombonera.nivel') || 0; } catch {}
+  const pedido = new URLSearchParams(location.search).get('calidad'); // estadio.html?calidad=0 (la mejor) a 5 (la más liviana)
+  if (/^[0-5]$/.test(pedido ?? '')) { clavado = true; nivel = +pedido; } else nivel = sinPlaca ? NIVELES.length - 1 : Math.min(liviano ? Math.max(2, guardado) : guardado, NIVELES.length - 1);
+  if (sinPlaca) { clavado = true; barrio.visible = false; $('sinPlaca').hidden = false; $('sinPlaca').querySelector('button').onclick = () => { $('sinPlaca').hidden = true; }; }
 }
 let anterior = 0;
 function cuadro(ahora) {
-  const dt = Math.min(.12, (ahora - anterior) / 1000); anterior = ahora; if (dt > 0) andar.cuadro(dt);
+  const paso = ahora - anterior; if (paso < 9) return; // en un monitor de 144 o 240 Hz no hace falta dibujar cada vuelta: la placa queda libre para lo demás
+  const dt = Math.min(.12, paso / 1000); anterior = ahora; if (dt > 0) andar.cuadro(dt);
   if (vuelo?.corte) { // de una sala a otra que no está a la vista: fundido
     const t = Math.min(1, Math.max(0, (ahora - vuelo.t0) / vuelo.dura)), c = vuelo.corte; $('fundido').style.opacity = t < 1 ? 1.15 - Math.abs(2 * t - 1) * 1.15 : 0;
     if (t >= .5) { camara.position.copy(c.p); camara.quaternion.copy(c.q); correr(c.corre); camara.fov = c.fov; camara.updateProjectionMatrix(); }
@@ -263,7 +288,8 @@ function cuadro(ahora) {
   else if (modo === 'lugar' && sucio) { camara.rotation.set(mira.pitch, mira.yaw, 0); camara.fov = mira.fov; camara.updateProjectionMatrix(); }
   if (gente?.visible && !calma.matches) { salto.t.value = ahora / 1000; sucio = true; }
   const meta = sala ? 0 : 1; if (libre !== meta) { libre = Math.abs(meta - libre) < .06 || vuelo?.corte ? meta : libre + (meta - libre) * .12; foto.afuera(libre * viveza); sucio = true; } // al salir, la vista se acostumbra al sol
-  if (sucio) { sucio = false; cuidar(ahora); if (gente?.visible) detalle(camara); const cerca = camara.position.y > 50 ? 3 : sala ? .1 : .2; if (camara.near !== cerca) { camara.near = cerca; camara.updateProjectionMatrix(); } foto.dibujar(escena, camara); if (sala) { const otra = () => { sucio = true; }; esculpir(camara.position, otra); visitar(camara.position, otra); } }
+  if (!sucio) seguido = false;
+  if (sucio) { sucio = false; if (seguido) cuidar(paso); seguido = true; if (gente?.visible) detalle(camara); const cerca = camara.position.y > 50 ? 3 : sala ? .1 : .2; if (camara.near !== cerca) { camara.near = cerca; camara.updateProjectionMatrix(); } foto.dibujar(escena, camara); if (sala) { const otra = () => { sucio = true; }; esculpir(camara.position, otra); visitar(camara.position, otra); } }
 }
 // Si el celular le quita la placa a la página, al devolverla se rehace lo que no se repone solo: el reflejo y las sombras
 lienzo.addEventListener('webglcontextrestored', () => { hora(horaPuesta); renderer.setAnimationLoop(cuadro); });
@@ -277,7 +303,11 @@ await Promise.all([
 const luz = new URLSearchParams(location.search).get('luz') ?? '', entra = Object.hasOwn(HORAS, luz); // desde la portada se llega con su luz y ya parado en el campo
 hora(entra ? luz : 'dia');
 const aDonde = location.hash.slice(1); abrir(Object.hasOwn(LUGARES, aDonde), !IR[aDonde] || aDonde === 'arriba'); // lo que se va a ver al llegar
-await Promise.race([foto.preparar(escena, camara), new Promise(r => setTimeout(r, 15000))]).catch(e => console.error(e));
+if (sinPlaca) { // y con materiales simples, sin desgaste ni reflejos
+  const simples = new Map(), simple = m => { if (!m.isMeshStandardMaterial) return m; if (!simples.has(m)) { const { map, alphaMap, side, vertexColors, transparent, opacity, alphaTest, depthWrite, emissiveMap, emissiveIntensity } = m, s = new THREE.MeshLambertMaterial({ map, alphaMap, side, vertexColors, transparent, opacity, alphaTest, depthWrite, emissiveMap, emissiveIntensity }); s.color = m.color; s.emissive = m.emissive; simples.set(m, s); } return simples.get(m); };
+  for (const g of [estadio, campo, palcos, banco]) g.traverse(o => { if (o.material && !Array.isArray(o.material) && !o.geometry.isInstancedBufferGeometry) o.material = simple(o.material); });
+}
+ajustar(); await Promise.race([foto.preparar(escena, camara), new Promise(r => setTimeout(r, 15000))]).catch(e => console.error(e));
 abrir(false, true); foto.dibujar(escena, camara); // el cartel se va recién con el estadio ya dibujado
 renderer.setAnimationLoop(cuadro);
 $('cargando').hidden = true; document.body.classList.add('lista'); andar.listo();
@@ -287,11 +317,12 @@ listo = true;
 if (entra && vuelo) vuelo.dura = 1;
 addEventListener('hashchange', irAlHash);
 // Los shaders de lo que todavía no se ve se adelantan de fondo, para que entrar a una sala no dé un tirón
-if (!liviano) setTimeout(() => foto.preparar(escena, camara, true).catch(() => {}), 3000);
+if (!liviano && !sinPlaca) setTimeout(() => foto.preparar(escena, camara, true).catch(() => {}), 3000);
 
 // Una foto desde el campo, para la portada (scripts/portada/tomas.js). El cuadro se mide en distancias focales desde
 // el centro de la vista, sobre el mismo plano que la imagen del 3D: así la foto calza justo con él.
 export function tomar(cual, { lado, arriba, abajo }, ancho, sobra = 1.5) {
+  clavado = true; nivel = 0; ajustar();
   const s = ancho * sobra / (lado * 2), w = Math.round(lado * 2 * s), h = Math.round((arriba + abajo) * s), f = Math.tan(31 * Math.PI / 180);
   renderer.setAnimationLoop(null); hora(cual); foto.afuera(viveza);
   renderer.setPixelRatio(1); renderer.setSize(w, h, false); camara.fov = 62; camara.aspect = lado / f;

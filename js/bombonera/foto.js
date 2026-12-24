@@ -20,7 +20,7 @@ function compilar(renderer, escena, camara, todo) {
 const compilados = renderer => new Promise(r => { const f = () => renderer.info.programs.every(p => p.isReady()) ? r() : setTimeout(f, 10); f(); });
 
 export function revelado(renderer, chico) {
-  const gl = renderer.extensions; if (!gl.has('EXT_color_buffer_float') && !gl.has('EXT_color_buffer_half_float')) return { dibujar: (e, c) => renderer.render(e, c), preparar: (e, c, todo) => { compilar(renderer, e, c, todo); return compilados(renderer); }, contacto: () => {}, afuera: () => {} };
+  const gl = renderer.extensions; if (!gl.has('EXT_color_buffer_float') && !gl.has('EXT_color_buffer_half_float')) return { dibujar: (e, c) => renderer.render(e, c), preparar: (e, c, todo) => { compilar(renderer, e, c, todo); return compilados(renderer); }, contacto: () => {}, muestras: () => {}, afuera: () => {} };
   const escenaTela = new THREE.Scene(), ojo = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), tela = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); tela.frustumCulled = false; escenaTela.add(tela);
   const foto = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: chico ? 2 : 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) });
   const rincon = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false });
@@ -61,7 +61,8 @@ export function revelado(renderer, chico) {
   const t = new THREE.Vector2(); let con = true;
   const pasar = (m, destino) => { tela.material = m; renderer.setRenderTarget(destino); renderer.render(escenaTela, ojo); };
   return {
-    contacto(v) { con = v; }, afuera(v) { mFinal.uniforms.uAfuera.value = v; },
+    contacto(v) { con = v; }, muestras(n) { if (foto.samples !== n) { foto.samples = n; foto.dispose(); } }, // el suavizado de los bordes
+    afuera(v) { mFinal.uniforms.uAfuera.value = v; },
     preparar(escena, camara, todo) { // con el destino puesto: el shader cambia según a dónde se dibuja
       const con = (m, destino) => { tela.material = m; renderer.setRenderTarget(destino); renderer.compile(escenaTela, ojo); };
       renderer.setRenderTarget(foto); compilar(renderer, escena, camara, todo); if (!todo) { con(mRincon, rincon); con(mFinal, null); } renderer.setRenderTarget(null); return compilados(renderer);
