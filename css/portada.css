@@ -56,6 +56,7 @@ select,button{color:inherit}
 .luz-cabeza{display:flex;justify-content:space-between;align-items:center;min-height:44px;font-weight:600;font-variant-numeric:tabular-nums}
 .luz button{font:600 1rem 'Instrument Sans',sans-serif;color:var(--oro);background:none;border:0;min-height:44px;padding:0 .2rem;text-decoration:underline;text-underline-offset:.2em}
 .luz-ayuda{font-size:.95rem}
+.solo-chico{display:none}
 #hora::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:var(--cielo,var(--celeste))}
 #hora::-moz-range-track{height:14px;border-radius:7px;background:var(--cielo,var(--celeste))}
 #hora::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-10px;border-radius:50%;background:var(--sol,#fff);border:4px solid #fff;box-shadow:0 2px 10px rgba(5,29,86,.6);cursor:grab}
@@ -279,9 +280,26 @@ select,button{color:inherit}
   .barra nav a:hover,.barra nav [aria-current]{background-size:calc(100% - .8rem) 3px}
   .solo-ancho{display:none!important}
   .luz-ayuda{display:none}
+  /* la portada, con lo justo abajo para que se vea el estadio */
+  .solo-chico{display:block}
+  .cancha .letra{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .cancha .bajada{font-size:1.05rem}
-  .cancha .acciones{margin-top:1rem}
-  .cancha-pie{padding-top:6rem}
+  .cancha .acciones{margin-top:.8rem;flex-wrap:nowrap}
+  .cancha .acciones .hueco{flex:none;width:54px;padding:0;display:grid;place-items:center}
+  .cancha-pie{padding-top:4rem;padding-bottom:max(1rem,env(safe-area-inset-bottom))}
+  /* la hora y la barra en un renglón. Al moverla, "en La Boca" pasa a "Volver" en el mismo lugar, así la barra no cambia de ancho bajo el dedo */
+  .cancha .luz{display:grid;grid-template-columns:4.9rem 1fr;align-items:center;gap:.6rem;padding-right:0}
+  .luz-cabeza{position:relative;flex-direction:column;justify-content:center;align-items:flex-start;min-height:48px;line-height:1.25}
+  .luz-cabeza .numero{display:block;font-size:1.25rem}
+  .luz-cabeza:has(#ahora[hidden]) label::after{content:"en La Boca";content:"en La Boca"/"";display:block;font-size:.85rem;font-weight:500}
+  .luz #ahora{min-height:0;padding:0;font-size:.85rem;line-height:1.25}
+  .luz #ahora::after{content:"";position:absolute;inset:0}
+  /* el menú, legible aunque le caigan papelitos por detrás */
+  .barra::before{content:"";position:absolute;inset:0 0 -36px;z-index:-1;pointer-events:none;background:linear-gradient(rgba(2,9,38,.8) 35%,rgba(2,9,38,.4) 70%,transparent);transition:opacity .25s}
+  .barra.llena::before{opacity:0}
+  /* el cafecito espera a que se baje de la portada */
+  .cafecito{transition:opacity .25s,visibility .25s}
+  body:has(.barra:not(.llena)) .cafecito{opacity:0;visibility:hidden}
   .acciones>*{flex:1 1 auto;text-align:center;font-size:1rem;padding-inline:.9rem}
   .boleto{--talon:5.6rem;grid-template-columns:5.2rem 1fr var(--talon)}
   .boleto>img,.rodillo,.nueve{width:3.8rem;height:4.8rem}

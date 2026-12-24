@@ -37,7 +37,10 @@ async function poner() {
   hora.value = Math.round(h * 60);
   hora.setAttribute('aria-valuetext', `${enTexto(h)}, ${NOMBRE[cual]}`);
   const son = Math.floor(h) === 1 ? 'es la' : 'son las';
-  $('reloj').textContent = aMano === null ? `En La Boca ${son} ${enTexto(h)}` : `La Bombonera a la${Math.floor(h) === 1 ? '' : 's'} ${enTexto(h)}`;
+  // en el celular se ve la hora sola; el resto queda para los lectores de pantalla
+  const [letra, numero] = ['letra', 'numero'].map(className => Object.assign(document.createElement('span'), { className }));
+  letra.textContent = aMano === null ? `En La Boca ${son} ` : `La Bombonera a la${Math.floor(h) === 1 ? '' : 's'} `; numero.textContent = enTexto(h);
+  $('reloj').replaceChildren(letra, numero);
   $('ahora').hidden = aMano === null;
   cancha.style.setProperty('--sol', COLOR[cual]);
   $('entrar').href = `estadio.html?luz=${cual}#campo`;
