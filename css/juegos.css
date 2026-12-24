@@ -16,6 +16,9 @@
 .reglas summary{cursor:pointer;font-weight:600;padding:.4rem 0}
 .reglas p{margin-top:.5rem}
 
+#ranking{display:inline-flex;align-items:center;gap:.5rem;padding:0 1rem;border-radius:4px;background:var(--oro);color:var(--marino);font-weight:700;text-decoration:none}
+#ranking:hover{background:#ffd65c}
+
 /* El reloj */
 #reloj:empty{display:none}
 #reloj.puerta{margin-top:1.6rem;background:var(--marino);border-radius:6px;padding:1.4rem clamp(1.1rem,3vw,1.8rem) 1.6rem;max-width:44em}
@@ -49,8 +52,9 @@
 .final .acciones{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.1rem;align-items:center}
 .final .acciones button,.final .otro,.permiso .si{height:48px;border:0;border-radius:4px;padding:0 1.2rem;font:700 1rem 'Instrument Sans',sans-serif;cursor:pointer;background:var(--marino);color:#fff}
 .final .otro{display:inline-flex;align-items:center;background:none;color:var(--marino);padding:0 .3rem;font-weight:600}
+.final .acciones .al-ranking{background:none;color:var(--marino);box-shadow:inset 0 0 0 2px}
 .final .chico{font-size:.95rem;font-variant-numeric:tabular-nums}
-.puesto button.ver,.puesto button.reintentar{border:0;background:none;color:inherit;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:.18em;padding:.3rem 0;cursor:pointer}
+.puesto button.reintentar{border:0;background:none;color:inherit;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:.18em;padding:.3rem 0;cursor:pointer}
 .ingreso{margin-top:1.1rem}
 .ingreso>div{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.6rem}
 .ingreso>div a{display:inline-flex;align-items:center;gap:.7rem;height:48px;padding:0 1.1rem;border:1px solid #747775;border-radius:4px;background:#fff;color:#1f1f1f;font:600 1rem 'Instrument Sans',sans-serif;text-decoration:none}
@@ -106,7 +110,8 @@ dialog::backdrop{background:rgba(5,29,86,.75)}
   #reloj.anda{top:calc(3.6rem + env(safe-area-inset-top))}
   .partida{padding-top:.7rem}
   .reglas summary{padding:.7rem 0}
-  .ranking nav button{padding:0 .75rem}
+  .ranking nav{gap:.3rem}
+  .ranking nav button{padding:0 .4rem;font-size:.95rem}
   .ranking td,.ranking th{padding-left:.3rem;padding-right:.3rem}
   .ranking td:first-child{width:2.6rem}
   .ranking .hincha{gap:.6rem}

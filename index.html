@@ -11,6 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@75..150,500..900&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/estilo.css">
+<link rel="stylesheet" href="css/juegos.css">
 <link rel="stylesheet" href="css/portada.css">
 <link rel="modulepreload" href="js/cielo.js">
 <link rel="modulepreload" href="js/hora.js">
@@ -102,7 +103,7 @@
   <div class="ancho">
     <div class="juegos-cabeza">
       <h2 id="tHoy">Cuatro entradas para hoy</h2>
-      <p class="bajada">Un juego de cada uno por día, igual para todos. Los próximos salen en <b id="falta">unas horas</b>.</p>
+      <p class="bajada">Un juego de cada uno por día, igual para todos. Los próximos salen en <b id="falta">unas horas</b>. Mirá <a href="#semana">quién va primero esta semana</a>.</p>
     </div>
     <ul class="boletos" id="boletos">
       <li class="principal"><a class="boleto" href="quien.html" data-juego="quien">
@@ -122,6 +123,14 @@
         <span class="boleto-texto"><strong>La Copa</strong><span>Armá tu once con toda la historia y jugá la Libertadores.</span></span>
         <span class="talon"><span class="estado">Jugar</span><small></small></span></a></li>
     </ul>
+    <div class="tabla-semana" id="semana">
+      <div>
+        <h3>El ranking de la semana</h3>
+        <p>Cada juego da hasta 10 puntos por día y se suman los cuatro, de lunes a domingo.</p>
+        <button type="button" class="entrar" id="verRanking">Ver los rankings</button>
+      </div>
+      <div id="primeros" aria-live="polite"><p>Cargando el ranking…</p></div>
+    </div>
   </div>
 </section>
 
@@ -211,6 +220,7 @@
 <script type="module" src="js/cielo.js"></script>
 <script type="module" src="js/portada.js"></script>
 <script type="module" src="js/hoy.js"></script>
+<script type="module" src="js/atras.js"></script>
 <script type="module" src="js/mesa.js"></script>
 <script type="module" src="js/percha.js"></script>
 <script type="module" src="js/historia.js"></script>

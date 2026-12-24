@@ -2,6 +2,7 @@
 import { cargarFoto, pintar } from './mosaico.js';
 import { claveDia, elDe, numero } from './dia.js';
 import { guardado } from './base.js';
+import { rankingPortada } from './ranking.js';
 
 const $ = id => document.getElementById(id), calma = matchMedia('(prefers-reduced-motion:reduce)');
 
@@ -32,6 +33,8 @@ new IntersectionObserver(async ([v], o) => {
   o.disconnect(); await mosaico();
   new ResizeObserver(() => { if (lienzo.clientWidth !== ancho) { ancho = lienzo.clientWidth; pintar(lienzo, foto, 10); } }).observe(lienzo);
 }, { rootMargin: '400px' }).observe(lienzo);
+
+rankingPortada($('primeros'), $('verRanking'));
 
 // El año de «¿De qué año es?» gira al pasar por la entrada
 const cifras = [...$('rodillo').children]; let giro = 0;

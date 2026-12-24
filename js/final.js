@@ -1,7 +1,7 @@
 // El panel dorado del final: resultado, compartir, ranking y los otros juegos.
 import { claveDia } from './dia.js';
 import { $, guardado, hoy, JUEGOS, numeros, practica } from './base.js';
-import { puesto } from './ranking.js';
+import { abrirRanking, puesto } from './ranking.js';
 
 export const racha = juego => { const s = numeros(juego); return s.racha > 1 ? ` Llevás una racha de ${s.racha} días.` : ''; };
 
@@ -12,13 +12,14 @@ export function final({ juego, titulo, parrafos, compartir, otra, proximo, libre
   const quedan = Object.entries(JUEGOS).filter(([k]) => k !== juego && !(guardado.leer(`${k}.hoy`)?.fin && guardado.leer(`${k}.hoy`).dia === hoy));
   caja.innerHTML = `<h2>${titulo}</h2>${parrafos.filter(Boolean).map(p => `<p>${p}</p>`).join('')}
     <div class="acciones">${practica ? `<button type="button" id="otra">Jugar otra vez</button><a class="otro" href="${url}">Volver al de hoy</a>`
-      : `<button type="button" id="compartir">Compartir</button><a class="otro" href="${url}?practica">${libre}</a>`}</div>
+      : `<button type="button" id="compartir">Compartir</button><button type="button" class="al-ranking">Ver el ranking</button><a class="otro" href="${url}?practica">${libre}</a>`}</div>
     ${practica ? '' : `<div class="puesto" id="puesto"></div>
     ${quedan.length ? `<p>Hoy te ${quedan.length === 1 ? 'queda' : 'quedan'} ${quedan.map(([, j]) => `<a href="${j.url}">${j.nombre}</a>`).join(', ').replace(/, ([^,]*)$/, ' y $1')}</p>` : '<p>Con este completaste los cuatro juegos de hoy.</p>'}
     <p class="chico">${proximo} en <span id="falta"></span>.</p>`}`;
   caja.hidden = false;
   if (practica) return void ($('otra').onclick = () => { caja.hidden = true; otra(); scrollTo(0, 0); });
   $('compartir').onclick = () => mandar(`${compartir}\n${location.origin}${location.pathname}`);
+  caja.querySelector('.al-ranking').onclick = () => abrirRanking(juego);
   puesto($('puesto'), juego);
   falta();
 }

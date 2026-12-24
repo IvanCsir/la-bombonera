@@ -172,6 +172,16 @@ select,button{color:inherit}
 .principal .estado{font-size:1.7rem}
 .principal .boleto:hover .talon,.principal .boleto:focus-visible .talon,.principal .jugado .talon{rotate:2deg;translate:0 7px}
 
+/* el ranking de la semana */
+.tabla-semana{display:grid;grid-template-columns:5fr 6fr;gap:1.4rem clamp(1.5rem,4vw,3.5rem);align-items:center;margin-top:2.4rem;padding:clamp(1.3rem,3vw,2.2rem);background:var(--marino);border-radius:6px}
+.tabla-semana h3{margin:0 0 .6rem;font:900 clamp(1.5rem,2.8vw,2.2rem)/1 Anybody,sans-serif;font-stretch:110%;text-wrap:balance}
+.tabla-semana ol{list-style:none;margin:0;padding:0}
+.tabla-semana li{display:grid;grid-template-columns:2.2rem 1fr auto;align-items:center;gap:.6rem;padding:.5rem .7rem;border-radius:4px;font-variant-numeric:tabular-nums}
+.tabla-semana li>b{font:800 1.2rem Anybody,sans-serif;color:var(--oro)}
+.tabla-semana .hincha>div{font-weight:600;overflow-wrap:anywhere}
+.tabla-semana .hincha .cara{background:var(--azul)}
+.tabla-semana .yo,.tabla-semana .yo>b{background:var(--oro);color:var(--marino)}
+
 /* ---------- El álbum ---------- */
 .figuritas{background:var(--marino);display:grid;grid-template-columns:minmax(300px,4fr) 8fr;gap:clamp(1.5rem,4vw,4rem);align-items:center;padding:clamp(4rem,7vw,6rem) clamp(1.1rem,4vw,3rem);overflow:hidden}
 .ayuda{margin-top:1rem;font-size:1rem}
@@ -236,6 +246,7 @@ select,button{color:inherit}
 @media (max-width:1000px){
   .boletos{grid-template-columns:1fr;grid-template-rows:none}
   .principal{grid-row:auto}
+  .tabla-semana{grid-template-columns:1fr}
   .figuritas{grid-template-columns:1fr}
 }
 @media (max-width:800px){
@@ -279,6 +290,10 @@ select,button{color:inherit}
   .rodillo i{font-size:1.4rem}
   .estado{font-size:1.1rem}
   .boleto-texto{padding:.9rem .7rem .9rem .2rem}
+  .tabla-semana{padding:1.3rem .9rem 1rem}
+  .tabla-semana li{grid-template-columns:1.4rem 1fr auto;gap:.5rem;padding:.5rem .4rem}
+  .tabla-semana .hincha{gap:.5rem}
+  .tabla-semana .hincha .cara{width:34px;height:34px}
   .mesa{height:470px}
   .paso{width:48px;height:48px}
   .tira div{padding-inline:.6rem;min-width:5.8rem}
