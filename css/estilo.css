@@ -32,14 +32,22 @@ footer .firma a:first-of-type{margin-left:.3rem}
 footer .firma a:last-child{margin-right:-13px}
 footer .firma a:hover{color:var(--oro)}
 
-/* El cafecito: un botón en el pie; con lugar al costado, una pestaña fija a la izquierda (sólo la tacita si el margen es angosto) */
-.cafecito{display:inline-flex;align-items:center;gap:.65rem;margin:.6rem 0;padding:.6rem .9rem;border-radius:4px;background:var(--oro);color:var(--marino);line-height:1.2;text-decoration:none}
-.cafecito:hover{background:#ffd65c}
+/* El cafecito: en el celular, un redondel fijo abajo a la derecha; con lugar al costado, una pestaña fija a la izquierda (sólo la tacita si el margen es angosto) */
+.cafecito{position:fixed;z-index:40;display:flex;align-items:center;color:var(--marino);line-height:1.2;text-decoration:none;box-shadow:0 6px 18px rgba(5,29,86,.45)}
 .cafecito svg{flex:none}
 .cafecito b,.cafecito small{display:block}
 .cafecito small{font-size:.85rem}
+@media (max-width:1239.98px){
+  .cafecito{right:max(1rem,env(safe-area-inset-right));bottom:max(1rem,env(safe-area-inset-bottom));justify-content:center;width:52px;height:52px;border-radius:50%;background:var(--oro)}
+  .cafecito:hover{background:#ffd65c}
+  .cafecito svg{width:26px;height:26px}
+  .cafecito span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  /* Mientras se escribe, el teclado deja poco lugar y el redondel taparía las sugerencias */
+  body:has(input:not([type=range],[type=checkbox],[type=radio]):focus) .cafecito{display:none}
+  body>footer{padding-bottom:calc(max(1rem,env(safe-area-inset-bottom)) + 60px)}
+}
 @media (min-width:1240px){
-  .cafecito{position:fixed;z-index:40;left:0;top:50%;translate:0 -50%;margin:0;padding:.8rem .7rem;border-radius:0 4px 4px 0;background:var(--marino);color:#fff;box-shadow:0 6px 18px rgba(5,29,86,.45)}
+  .cafecito{left:0;top:50%;translate:0 -50%;gap:.65rem;padding:.8rem .7rem;border-radius:0 4px 4px 0;background:var(--marino);color:#fff}
   .cafecito:hover{background:#0a2a75}
   .cafecito svg{color:var(--oro)}
   .cafecito span{width:6.4rem}

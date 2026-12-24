@@ -309,6 +309,8 @@ select,button{color:inherit}
   .cancha h1{right:0;top:calc(var(--al)*.365 - 3cqh);font-size:18.6cqw}
   .cancha h1 span{width:min-content;white-space:normal;line-height:.8;text-align:center}
 }
+/* Lugar para el redondel del cafecito, que si no tapa la perilla de la hora */
+@media (max-width:1239.98px){.luz{padding-right:64px}}
 @media (prefers-reduced-motion:reduce){
   @view-transition{navigation:none}
   *,*::before,*::after{transition-duration:.01ms!important;transition-delay:0s!important;animation-duration:.01ms!important}
