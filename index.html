@@ -19,12 +19,12 @@
 <script type="importmap">{ "imports": { "three": "./vendor/three/build/three.module.min.js" } }</script>
 </head>
 <body>
-<a class="saltar" href="#partidos">Saltar al contenido</a>
+<a class="saltar" href="#juegos">Saltar al contenido</a>
 
 <header class="barra" id="barra">
   <a class="marca" href="#inicio" aria-label="La Bombonera, volver arriba"><i aria-hidden="true"></i><span>La Bombonera</span></a>
   <nav aria-label="Secciones">
-    <a href="#partidos">Partidos</a><a href="#juegos">Juegos</a><a href="#album">Álbum</a><a href="#camisetas">Camisetas</a><a class="solo-ancho" href="#historia">Historia</a>
+    <a href="#juegos">Juegos</a><a href="#album">Álbum</a><a href="#partidos">Partidos</a><a href="#camisetas">Camisetas</a><a class="solo-ancho" href="#historia">Historia</a>
   </nav>
 </header>
 
@@ -52,50 +52,6 @@
       <input type="range" id="hora" min="0" max="1435" step="5" value="720">
       <p class="luz-ayuda" id="luzAyuda">Mové la hora y cambia la luz del estadio</p>
     </div>
-  </div>
-</section>
-
-<section class="mapa" id="partidos" aria-labelledby="tMapa">
-  <div class="mapa-texto">
-    <h2 id="tMapa">Partido por partido</h2>
-    <p class="bajada">Cada butaca es un partido oficial de Boca en su estadio. La primera fila es de 1940; la última, de esta temporada.</p>
-    <ul class="clave" id="clave">
-      <li class="g"><b id="nG">0</b><span id="tG">ganados</span></li>
-      <li class="e"><b id="nE">0</b><span id="tE">empatados</span></li>
-      <li class="p"><b id="nP">0</b><span id="tP">perdidos</span></li>
-    </ul>
-  </div>
-  <div class="ficha" id="ficha">
-    <button type="button" id="antes" aria-label="Partido anterior"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
-    <div class="ficha-datos" id="fichaDatos" aria-live="polite"><p>Cargando los partidos…</p></div>
-    <button type="button" id="despues" aria-label="Partido siguiente"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
-  </div>
-  <div class="estadio">
-    <canvas id="estadio" tabindex="0" role="application" aria-label="Mapa de partidos en la Bombonera. Con las flechas izquierda y derecha se pasa de un partido a otro." aria-describedby="fichaDatos"></canvas>
-  </div>
-  <div class="mandos">
-    <div class="tiempo">
-      <button type="button" class="play" id="play" aria-label="Ver cómo se llena desde 1940"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="va" d="M7 4l13 8-13 8z" fill="currentColor"/><path class="para" d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg></button>
-      <label for="hasta">Hasta <output id="hastaAnio" for="hasta">hoy</output></label>
-      <input type="range" id="hasta" min="0" max="1" value="1">
-    </div>
-    <label class="rival">Rival <select id="rival"><option value="">Todos</option></select></label>
-    <button type="button" id="limpiar" hidden>Ver todos</button>
-  </div>
-  <div class="decadas" id="decadas" role="group" aria-label="Filtrar por década"></div>
-  <p class="fuente">Partidos oficiales desde 1940, con los datos de <a href="https://historiadeboca.com.ar/boca-en-estadio-boca-juniors/1/1905/2026/6.html">Historia de Boca</a>. Un partido definido por penales cuenta como empate.</p>
-</section>
-
-<section class="franja" id="balance" aria-labelledby="tBalance">
-  <div class="ancho">
-    <h2 id="tBalance">En casa se gana</h2>
-    <p class="contra"><label for="contra">Boca contra</label> <select id="contra"><option value="">todos</option></select></p>
-    <div class="rapidos" id="rapidos" role="group" aria-label="Rivales más pedidos"></div>
-  </div>
-  <div class="tira" id="tira" role="img"></div>
-  <div class="ancho">
-    <p class="bajada" id="resumen" aria-live="polite"></p>
-    <ul class="hitos" id="hitos"></ul>
   </div>
 </section>
 
@@ -153,6 +109,50 @@
     <li><a href="album.html#1981"><img src="fotos/album/Equipos-198118.jpg" loading="lazy" alt="">1981</a></li>
     <li><a href="album.html#2000"><img src="fotos/album/Equipos-200041.jpg" loading="lazy" alt="">2000</a></li>
   </ul>
+</section>
+
+<section class="mapa" id="partidos" aria-labelledby="tMapa">
+  <div class="mapa-texto">
+    <h2 id="tMapa">Partido por partido</h2>
+    <p class="bajada">Cada butaca es un partido oficial de Boca en su estadio. La primera fila es de 1940; la última, de esta temporada.</p>
+    <ul class="clave" id="clave">
+      <li class="g"><b id="nG">0</b><span id="tG">ganados</span></li>
+      <li class="e"><b id="nE">0</b><span id="tE">empatados</span></li>
+      <li class="p"><b id="nP">0</b><span id="tP">perdidos</span></li>
+    </ul>
+  </div>
+  <div class="ficha" id="ficha">
+    <button type="button" id="antes" aria-label="Partido anterior"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
+    <div class="ficha-datos" id="fichaDatos" aria-live="polite"><p>Cargando los partidos…</p></div>
+    <button type="button" id="despues" aria-label="Partido siguiente"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
+  </div>
+  <div class="estadio">
+    <canvas id="estadio" tabindex="0" role="application" aria-label="Mapa de partidos en la Bombonera. Con las flechas izquierda y derecha se pasa de un partido a otro." aria-describedby="fichaDatos"></canvas>
+  </div>
+  <div class="mandos">
+    <div class="tiempo">
+      <button type="button" class="play" id="play" aria-label="Ver cómo se llena desde 1940"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="va" d="M7 4l13 8-13 8z" fill="currentColor"/><path class="para" d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg></button>
+      <label for="hasta">Hasta <output id="hastaAnio" for="hasta">hoy</output></label>
+      <input type="range" id="hasta" min="0" max="1" value="1">
+    </div>
+    <label class="rival">Rival <select id="rival"><option value="">Todos</option></select></label>
+    <button type="button" id="limpiar" hidden>Ver todos</button>
+  </div>
+  <div class="decadas" id="decadas" role="group" aria-label="Filtrar por década"></div>
+  <p class="fuente">Partidos oficiales desde 1940, con los datos de <a href="https://historiadeboca.com.ar/boca-en-estadio-boca-juniors/1/1905/2026/6.html">Historia de Boca</a>. Un partido definido por penales cuenta como empate.</p>
+</section>
+
+<section class="franja" id="balance" aria-labelledby="tBalance">
+  <div class="ancho">
+    <h2 id="tBalance">En casa se gana</h2>
+    <p class="contra"><label for="contra">Boca contra</label> <select id="contra"><option value="">todos</option></select></p>
+    <div class="rapidos" id="rapidos" role="group" aria-label="Rivales más pedidos"></div>
+  </div>
+  <div class="tira" id="tira" role="img"></div>
+  <div class="ancho">
+    <p class="bajada" id="resumen" aria-live="polite"></p>
+    <ul class="hitos" id="hitos"></ul>
+  </div>
 </section>
 
 <section class="ropa" id="camisetas" aria-labelledby="tRopa">
