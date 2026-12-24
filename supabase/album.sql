@@ -28,17 +28,19 @@ create table public.albumes (
   codigo text not null unique default substr(replace(gen_random_uuid()::text, '-', ''), 1, 10)  -- el de su enlace para invitar
 );
 
--- Los sobres ganados, uno por fila. La clave evita darlo dos veces: el día o, si invitó a alguien, el id de esa cuenta.
+-- Los sobres ganados, uno por fila. La clave evita darlo dos veces: el día; si invitó a alguien, el id de esa cuenta; en «meta», cuántos invitó.
 -- No se premia publicar en X: sus reglas para desarrolladores lo prohíben («Pay to engage») y «Entrar con X» depende de ellas.
 create table public.premios (
   id bigint generated always as identity primary key,
   jugador_id bigint not null references public.jugadores on delete cascade,
-  motivo text not null check (motivo in ('juegos', 'racha', 'cambio', 'amigo', 'bienvenida')),
+  motivo text not null check (motivo in ('juegos', 'racha', 'cambio', 'amigo', 'bienvenida', 'meta')),
   clave text not null,
+  de bigint references public.jugadores on delete set null,  -- en «bienvenida», quién invitó
   dia date not null default public.hoy_ar(),
   visto boolean not null default false,
   unique (jugador_id, motivo, clave)
 );
+create index premios_de on public.premios (de) where motivo = 'bienvenida';
 
 -- cuantas incluye la pegada. La que se ofrece en un pedido se descuenta de acá hasta que se cambia o se cancela
 create table public.tengo (
@@ -111,6 +113,7 @@ create function public.album_de(p_jugador bigint) returns json language sql stab
     'dia', a.dia, 'sobres', a.sobres + a.extra, 'extra', a.extra, 'importado', a.importado, 'racha', a.racha, 'codigo', a.codigo,
     'juegos', (select count(*) from public.resultados r where r.jugador_id = p_jugador and r.dia = public.hoy_ar()),
     'ganados', (select coalesce(json_object_agg(x.motivo, x.n), '{}') from (select p.motivo, count(*) as n from public.premios p where p.jugador_id = p_jugador and p.dia = public.hoy_ar() group by p.motivo) x),
+    'amigos', (select count(*) from public.premios p where p.de = p_jugador and p.motivo = 'bienvenida'),
     'premios', (select coalesce(json_agg(json_build_object('id', p.id, 'motivo', p.motivo) order by p.id), '[]') from public.premios p where p.jugador_id = p_jugador and not p.visto),
     'tengo', (select coalesce(json_object_agg(t.figurita, t.cuantas), '{}') from public.tengo t where t.jugador_id = p_jugador),
     'nuevas', (select coalesce(json_agg(t.figurita), '[]') from public.tengo t where t.jugador_id = p_jugador and t.nueva),
@@ -222,9 +225,10 @@ begin
 end $$;
 
 -- Vale una vez por cuenta, en su primer día, y sólo si quien invita ya estaba. Quien invita gana hasta cinco por día;
--- la cuenta nueva se lleva el suyo igual.
+-- la cuenta nueva se lleva el suyo igual. Al llegar a 3, 10 y 25 invitados hay uno más; ahí cuentan todos, sin el tope diario,
+-- pero no los que borraron su cuenta.
 create function public.aceptar_invitacion(p_codigo text) returns json language plpgsql volatile security definer set search_path = '' as $$
-declare j bigint; v_de bigint; v_ok boolean := false;
+declare j bigint; v_de bigint; v_ok boolean := false; v_meta int;
 begin
   perform pg_advisory_xact_lock(hashtext('bombonera.cambios')::bigint);  -- toca dos álbumes, como los cambios: en fila
   j := public.mi_jugador();
@@ -233,9 +237,13 @@ begin
     and not exists (select 1 from public.premios where jugador_id = j and motivo = 'bienvenida') then
     v_ok := true;
     perform public.premiar(j, 'bienvenida', '1');
+    update public.premios set de = v_de where jugador_id = j and motivo = 'bienvenida';
     if (select count(*) from public.premios where jugador_id = v_de and motivo = 'amigo' and dia = public.hoy_ar()) < 5 then
       perform public.premiar(v_de, 'amigo', j::text);
     end if;
+    foreach v_meta in array array[3, 10, 25] loop
+      if (select count(*) from public.premios p where p.de = v_de and p.motivo = 'bienvenida') >= v_meta then perform public.premiar(v_de, 'meta', v_meta::text); end if;
+    end loop;
   end if;
   return json_build_object('ok', v_ok, 'album', public.album_de(j));
 end $$;

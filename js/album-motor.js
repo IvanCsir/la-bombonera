@@ -5,5 +5,5 @@ export const epocaDe = a => EPOCAS.findIndex(([d, h]) => a >= d && a <= h);
 
 // Lo que devuelve mi_album(). sobres: todos, y extra, cuántos de ésos son ganados. ganados: { motivo: cuántos hoy }. premios: los que falta avisar.
 // tengo: { «1981-j345»: cuántas }, sin contar las ofrecidas. nuevas: las que todavía no se pegaron.
-export const VACIO = { dia: null, sobres: 0, extra: 0, racha: 0, codigo: '', juegos: 0, ganados: {}, premios: [], tengo: {}, nuevas: [], pedidos: [], cambios: [] };
+export const VACIO = { dia: null, sobres: 0, extra: 0, racha: 0, codigo: '', juegos: 0, ganados: {}, amigos: 0, premios: [], tengo: {}, nuevas: [], pedidos: [], cambios: [] };
 export const repetidas = E => Object.values(E.tengo).reduce((s, n) => s + n - 1, 0);

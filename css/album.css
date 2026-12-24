@@ -299,6 +299,10 @@ button.figu:hover{transform:scale(1.04);box-shadow:0 9px 20px rgba(5,29,86,.5);z
 .ganar .invitar{background:var(--oro);border-radius:4px;padding:1.1rem;margin-top:.8rem}
 .ganar .invitar h3{font-size:1.4rem}
 .ganar .enlace{margin-top:.7rem;padding:.6rem .8rem;border-radius:4px;background:#fff;font-weight:600;overflow-wrap:anywhere;user-select:all}
+.metas{margin-top:1rem}
+.metas ol{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin:.5rem 0 0;padding:0;list-style:none;text-align:right;font-weight:600}
+.metas .llena{height:10px;margin-bottom:.2rem}
+.metas b{font:800 1.15rem Anybody,sans-serif;font-stretch:100%}
 .ganar .acciones{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.7rem}
 .ganar .acciones .entrar{flex:1 1 auto;text-align:center;margin:0;padding-inline:1rem;background:var(--marino);color:#fff;white-space:nowrap}
 .ganar .acciones .entrar:hover{background:var(--azul)}
