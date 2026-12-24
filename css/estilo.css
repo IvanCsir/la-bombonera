@@ -20,11 +20,17 @@ a{color:inherit;text-underline-offset:.18em}
 .entrar:hover{background:#ffd65c}
 
 /* El pie: una línea y los enlaces. Los textos largos van en privacidad.html y creditos.html */
-footer{padding:2.2rem 0 max(2.2rem,env(safe-area-inset-bottom));font-size:.95rem}
-footer p{max-width:46em}
+footer{padding:1.1rem 0 max(.7rem,env(safe-area-inset-bottom));font-size:.9rem}
+footer .ancho{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 1.6rem}
+footer .ancho>p:first-child{flex-basis:100%}
 .ranking footer p{margin-top:.9rem}
-footer nav{display:flex;flex-wrap:wrap;gap:0 1.6rem;margin-top:.5rem}
+footer nav{display:flex;flex-wrap:wrap;gap:0 1.4rem}
 footer nav a{padding:.5rem 0;font-weight:600}
+footer .firma{display:flex;align-items:center}
+footer .firma a{display:grid;place-items:center;width:44px;height:44px}
+footer .firma a:first-of-type{margin-left:.3rem}
+footer .firma a:last-child{margin-right:-13px}
+footer .firma a:hover{color:var(--oro)}
 
 /* En el celular los títulos van menos anchos: entran más palabras por renglón y se cortan mejor */
 @media (max-width:560px){

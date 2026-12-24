@@ -156,6 +156,7 @@ select,button{color:inherit}
 .boleto-texto strong{display:block;font:900 clamp(1.3rem,2vw,1.6rem)/1.05 Anybody,sans-serif;font-stretch:100%;margin-bottom:.35rem;text-wrap:balance}
 .boleto>img,.rodillo,.nueve{justify-self:center;width:5rem;height:6.2rem;border-radius:4px}
 .boleto>img{object-fit:cover}
+.boleto>.copa{width:auto;height:8.4rem;border-radius:0;filter:drop-shadow(0 4px 6px rgba(5,29,86,.3))}
 .rodillo{display:grid;grid-template-columns:1fr 1fr;gap:3px}
 .rodillo i{display:grid;place-items:center;background:var(--marino);color:#fff;border-radius:3px;font:900 1.9rem/1 Anybody,sans-serif;font-stretch:80%}
 .nueve{height:5rem;display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
@@ -273,6 +274,7 @@ select,button{color:inherit}
   .acciones>*{flex:1 1 auto;text-align:center;font-size:1rem;padding-inline:.9rem}
   .boleto{--talon:5.6rem;grid-template-columns:5.2rem 1fr var(--talon)}
   .boleto>img,.rodillo,.nueve{width:3.8rem;height:4.8rem}
+  .boleto>.copa{width:auto;height:7.6rem}
   .nueve{height:3.8rem}
   .rodillo i{font-size:1.4rem}
   .estado{font-size:1.1rem}

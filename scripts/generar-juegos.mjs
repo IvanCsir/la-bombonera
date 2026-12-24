@@ -1,7 +1,7 @@
-// Arma los datos de los juegos con jugadores.json, planteles.json y partidos.json. Correr después de generar-quien.mjs.
+// Arma los datos de los juegos con jugadores.json, planteles.json y partidos.json. Correr después de generar-quien.mjs y generar-puestos.mjs.
 //   datos/anio.json     ¿De qué año es?: por día, [año, cuatro jugadores que jugaron juntos sólo ese año]
 //   datos/grilla.json   La grilla: las pistas, con los jugadores que cumplen cada una, y las seis de cada día
-//   datos/copa.json     La Copa: plantel de cada año con la fuerza de cada jugador, y los rivales
+//   datos/copa.json     La Copa: plantel de cada año, con los puestos y la fuerza de cada jugador, y los rivales
 // Los días ya sorteados no se tocan: sólo se agregan al final. No borrar anio.json ni grilla.json.
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -12,6 +12,7 @@ const { jugadores: J } = await leer('jugadores.json');
 const { planteles } = await leer('planteles.json');
 const { partidos, torneos } = await leer('partidos.json');
 const { lista } = await leer('quien.json');
+const PUESTOS = await leer('puestos.json');
 const guardar = (f, x) => writeFile(path.join(DATOS, f), JSON.stringify({ fuente: 'https://historiadeboca.com.ar/', ...x }));
 const DIAS = 1460, PRACTICA = 400; // cuatro años sorteados, y otros aparte para practicar
 
@@ -121,14 +122,14 @@ await guardar('grilla.json', { pistas, sinDato, ...grilla });
 
 // ---------- La Copa ----------
 // Fuerza de un jugador en un año (de 55 a 95): cuánto jugó ese año, cuánto jugó en Boca en total y sus goles por partido.
-const GOLES = { delantero: 11, volante: 16, defensor: 14, arquero: 0 }, BASE = { delantero: 59, volante: 61, defensor: 64, arquero: 65 }, LETRA = { arquero: 'A', defensor: 'D', volante: 'V', delantero: 'F' };
+const GOLES = { delantero: 11, volante: 16, defensor: 14, arquero: 0 }, BASE = { delantero: 59, volante: 61, defensor: 64, arquero: 65 };
 const planteles2 = {};
 for (const y of ANIOS) {
   const max = Math.max(...Object.values(porAnio[y]).map(x => x.pj));
   planteles2[y] = Object.entries(porAnio[y]).filter(([id]) => J[id].puestos).map(([id, x]) => {
     const p = J[id].puestos;
     const f = BASE[p[0]] + 13 * (x.pj / max) ** .7 + 15 * Math.min(1, T[id].pj / 250) ** .6 + GOLES[p[0]] * Math.min(.7, x.g / Math.max(x.pj, 8));
-    return [+id, p.map(q => LETRA[q]).join(''), Math.round(Math.min(95, f))];
+    return [+id, PUESTOS[id], Math.round(Math.min(95, f))];
   });
 }
 // Rivales: los que Boca enfrentó en la Libertadores. La fuerza sale de cómo les fue contra Boca en todos los torneos.
