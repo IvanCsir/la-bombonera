@@ -23,7 +23,8 @@ const $ = id => document.getElementById(id), V = (x, y, z) => new THREE.Vector3(
 const calma = matchMedia('(prefers-reduced-motion: reduce)');
 const lienzo = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: !chico, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, liviano ? 1 : chico ? 1.5 : 2));
+renderer.debug.checkShaderErrors = location.hostname === 'localhost'; // leer los errores de cada shader frena más de un segundo: sólo al desarrollar
+renderer.setPixelRatio(Math.min(devicePixelRatio,liviano ? 1 : chico ? 1.5 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
 renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.36; const foto = revelado(renderer, chico); if (liviano) foto.contacto(false);
 const escena = new THREE.Scene(); escena.fog = new THREE.Fog('#cfe0ee', 700, 9500);
@@ -43,6 +44,8 @@ sol.castShadow = true; sol.shadow.mapSize.setScalar(liviano ? 1024 : chico ? 204
 Object.assign(sol.shadow.camera, { left: -150, right: 150, top: 135, bottom: -135, near: 50, far: 720 });
 escena.add(aire, sol, sol.target);
 const focos = [[-85, 60], [85, 60], [-40, -36], [40, -36], [0, 74]].map(([x, z]) => { const f = new THREE.SpotLight('#eef3ff', 0, 0, 1.05, .7, 0); f.position.set(x, 44, z); f.target.position.set(-x * .25, 0, -z * .3); escena.add(f, f.target); return f; });
+// Apagados no están en la escena: cada luz alarga todos los shaders, y de día serían cinco de más
+const alumbrar = si => focos.forEach(f => { f.visible = si; f.intensity = si ? 1.5 : 0; });
 // El cielo también se refleja: los vidrios lo toman de este entorno, que se rehace con cada hora
 const pmrem = new THREE.PMREMGenerator(renderer), afuera = new THREE.Scene(), suelo = new THREE.Mesh(new THREE.CircleGeometry(900, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial()); suelo.position.y = -20; let entorno = null;
 function reflejar(h) {
@@ -70,7 +73,7 @@ function hora(cual) {
   viveza = h.viveza; foto.afuera(libre * viveza);
   escena.fog.color.set(h.abajo); [escena.fog.near, escena.fog.far] = h.bruma ?? [500, 8000]; sol.position.copy(d).multiplyScalar(360); sol.color.set(h.sol); sol.intensity = h.fuerza;
   aire.intensity = h.aire; aire.color.set(h.arriba).lerp(new THREE.Color(h.abajo), .45).lerp(new THREE.Color('#fff'), .7); reflejar(h);
-  focos.forEach(f => f.intensity = h.noche === 1 ? 1.5 : 0); mLuz.emissiveIntensity = h.noche * 5; luzPalcos(h.noche); luzBajos(h.noche); mCartel.emissiveIntensity = .08 + h.noche * .5; luzCasas(h.noche === 1 ? .9 : h.noche);
+  alumbrar(h.noche === 1); mLuz.emissiveIntensity = h.noche * 5; luzPalcos(h.noche); luzBajos(h.noche); mCartel.emissiveIntensity = .08 + h.noche * .5; luzCasas(h.noche === 1 ? .9 : h.noche);
   barrio.traverse(o => { if (o.material?.color) { o.userData.tono ??= o.material.color.clone(); o.material.color.copy(o.userData.tono).multiplyScalar(h.noche === 1 && !o.material.transparent ? .42 : 1); } }); // los reflectores no llegan al barrio
   for (const s of salas) s.dia(h.dia); mVentana.color.set(h.noche ? '#ffe3c2' : '#fff').multiplyScalar(h.ventana);
   for (const b of $('horas').children) b.setAttribute('aria-pressed', b.dataset.hora === cual);
@@ -170,7 +173,12 @@ const IR = {
   vias: () => alaCalle(100.6, 71, V(83, 10.5, 50), 'vias', 'La entrada'),
 };
 for (const b of botones) b.onclick = () => { $('opciones').close(); alQuedar(IR[b.dataset.ir]); }; // en el celular están en el panel de opciones
-for (const b of $('horas').children) b.onclick = () => hora(b.dataset.hora);
+let pedida = null;
+for (const b of $('horas').children) b.onclick = async () => { // prender o apagar los reflectores cambia los shaders: se preparan antes, sin trabar
+  const cual = pedida = b.dataset.hora, habia = focos[0].visible, va = HORAS[cual].noche === 1;
+  if (va !== habia) { alumbrar(va); const l = foto.preparar(escena, camara); alumbrar(habia); await l; if (pedida !== cual) return; }
+  hora(cual);
+};
 $('salir').onclick = subir;
 
 // tocar una tribuna, girar la cabeza y acercar
@@ -268,6 +276,9 @@ await Promise.all([
 ]);
 const luz = new URLSearchParams(location.search).get('luz') ?? '', entra = Object.hasOwn(HORAS, luz); // desde la portada se llega con su luz y ya parado en el campo
 hora(entra ? luz : 'dia');
+const aDonde = location.hash.slice(1); abrir(Object.hasOwn(LUGARES, aDonde), !IR[aDonde] || aDonde === 'arriba'); // lo que se va a ver al llegar
+await Promise.race([foto.preparar(escena, camara), new Promise(r => setTimeout(r, 15000))]).catch(e => console.error(e));
+abrir(false, true); foto.dibujar(escena, camara); // el cartel se va recién con el estadio ya dibujado
 renderer.setAnimationLoop(cuadro);
 $('cargando').hidden = true; document.body.classList.add('lista'); andar.listo();
 const irAlHash = () => IR[location.hash.slice(1)]?.();
@@ -275,6 +286,8 @@ if (location.hash !== '#arriba') irAlHash();
 listo = true;
 if (entra && vuelo) vuelo.dura = 1;
 addEventListener('hashchange', irAlHash);
+// Los shaders de lo que todavía no se ve se adelantan de fondo, para que entrar a una sala no dé un tirón
+if (!liviano) setTimeout(() => foto.preparar(escena, camara, true).catch(() => {}), 3000);
 
 // Una foto desde el campo, para la portada (scripts/portada/tomas.js). El cuadro se mide en distancias focales desde
 // el centro de la vista, sobre el mismo plano que la imagen del 3D: así la foto calza justo con él.

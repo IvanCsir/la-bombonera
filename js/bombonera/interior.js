@@ -11,7 +11,7 @@ const MAX = 14, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 // ---------- Luz ----------
 // Cada luz es una tira de A a B: ilumina desde su punto más cercano y se refleja estirada en los pisos lustrados.
 const VERTICE = `
-  varying vec3 vP, vN, vC; varying vec2 vU;
+  varying vec3 vP, vN, vC; varying vec2 vU; uniform float uRepite;
   void main() {
     vec4 p = vec4(position, 1.); vec3 n = normal; vC = vec3(1.);
     #ifdef USE_INSTANCING
@@ -25,7 +25,7 @@ const VERTICE = `
     #ifdef USE_INSTANCING_COLOR
       vC *= instanceColor;
     #endif
-    p = modelMatrix * p; vP = p.xyz; vN = mat3(modelMatrix) * n; vU = uv; gl_Position = projectionMatrix * viewMatrix * p;
+    p = modelMatrix * p; vP = p.xyz; vN = mat3(modelMatrix) * n; vU = uv * uRepite; gl_Position = projectionMatrix * viewMatrix * p;
   }`;
 const FRAGMENTO = `
   varying vec3 vP, vN, vC; varying vec2 vU;
@@ -130,9 +130,9 @@ export class Ambiente {
   }
   caño(F, puntos, r = .022) { const p = puntos.map(q => aMundo(F, q)); for (let i = 1; i < p.length; i++) this.tubos.push(hueso(p[i - 1], p[i], r, r, 8)); return this; }
   mat({ mapa, rugoso = .6, metal = 0, emite = 0, color = '#fff', liston = 0, tablas = false, colores = false, fundido = false, pulido = false } = {}) { // fundido: respeta el borde suave y la sombra del dibujo
-    if (mapa) mapa.updateMatrix(); const e = mapa ? mapa.repeat.x : 1, m = new THREE.ShaderMaterial({
-      vertexShader: mapa && e !== 1 ? VERTICE.replace('vU = uv;', `vU = uv * ${e.toFixed(5)};`) : VERTICE, fragmentShader: FRAGMENTO, side: THREE.DoubleSide, vertexColors: colores,
-      uniforms: { ...this.u, tMapa: { value: mapa ?? null }, uColor: { value: new THREE.Color(color) }, uRug: { value: rugoso }, uMetal: { value: metal }, uEmite: { value: emite } },
+    if (mapa) mapa.updateMatrix(); const m = new THREE.ShaderMaterial({
+      vertexShader: VERTICE, fragmentShader: FRAGMENTO, side: THREE.DoubleSide, vertexColors: colores,
+      uniforms: { ...this.u, uRepite: { value: mapa ? mapa.repeat.x : 1 }, tMapa: { value: mapa ?? null }, uColor: { value: new THREE.Color(color) }, uRug: { value: rugoso }, uMetal: { value: metal }, uEmite: { value: emite } },
     });
     if (mapa) { m.defines.CON_MAPA = 1; m.defines.CORTE = fundido ? '.02' : '.4'; if (fundido) { m.defines.FUNDIDO = 1; m.transparent = true; m.depthWrite = false; } } if (liston) m.defines.LISTON = liston.toFixed(3); if (tablas) m.defines.TABLAS = 1; if (pulido) m.defines.PULIDO = 1; return m;
   }

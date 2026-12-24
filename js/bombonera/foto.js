@@ -7,8 +7,20 @@ const POSICION = `
   uniform sampler2D tFondo; uniform mat4 uInv; varying vec2 u;
   vec3 pos(vec2 p) { vec4 q = uInv * vec4(vec3(p, texture2D(tFondo, p).x) * 2. - 1., 1.); return q.xyz / q.w; }`;
 
+// Compila de una vez, en paralelo y sin trabar la página, los shaders de lo que está a la vista (o de todo). Si no, el
+// primer cuadro los pide de a uno y espera cada uno: eran varios segundos con la pantalla congelada.
+const DORSO = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide }, sombras = {}, vacia = new THREE.Scene();
+function compilar(renderer, escena, camara, todo) {
+  const l = [], con = (q, donde) => renderer.compile({ traverse: f => q.forEach(f), traverseVisible: f => { if (donde !== escena) escena.traverseVisible(f); } }, camara, donde); escena[todo ? 'traverse' : 'traverseVisible'](o => { if (o.material) l.push(o); }); con(l, escena);
+  // el mapa de sombras usa otros, que Three arma recién al dibujarlo: se piden con un material igual al suyo y, como hace él, en una escena sin niebla
+  const s = l.filter(o => o.castShadow && !Array.isArray(o.material)), suyos = s.map(o => o.material);
+  for (const o of s) { const m = o.material, k = [m.side, !!m.map, !!m.alphaMap, m.alphaTest > 0]; o.material = o.customDepthMaterial ?? (sombras[k] ??= new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: m.shadowSide ?? DORSO[m.side], map: m.map, alphaMap: m.alphaMap, alphaTest: m.alphaTest })); }
+  try { con(s, vacia); } finally { s.forEach((o, i) => { o.material = suyos[i]; }); }
+}
+const compilados = renderer => new Promise(r => { const f = () => renderer.info.programs.every(p => p.isReady()) ? r() : setTimeout(f, 10); f(); });
+
 export function revelado(renderer, chico) {
-  const gl = renderer.extensions; if (!gl.has('EXT_color_buffer_float') && !gl.has('EXT_color_buffer_half_float')) return { dibujar: (e, c) => renderer.render(e, c), contacto: () => {}, afuera: () => {} };
+  const gl = renderer.extensions; if (!gl.has('EXT_color_buffer_float') && !gl.has('EXT_color_buffer_half_float')) return { dibujar: (e, c) => renderer.render(e, c), preparar: (e, c, todo) => { compilar(renderer, e, c, todo); return compilados(renderer); }, contacto: () => {}, afuera: () => {} };
   const escenaTela = new THREE.Scene(), ojo = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), tela = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); tela.frustumCulled = false; escenaTela.add(tela);
   const foto = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: chico ? 2 : 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) });
   const rincon = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false });
@@ -50,6 +62,10 @@ export function revelado(renderer, chico) {
   const pasar = (m, destino) => { tela.material = m; renderer.setRenderTarget(destino); renderer.render(escenaTela, ojo); };
   return {
     contacto(v) { con = v; }, afuera(v) { mFinal.uniforms.uAfuera.value = v; },
+    preparar(escena, camara, todo) { // con el destino puesto: el shader cambia según a dónde se dibuja
+      const con = (m, destino) => { tela.material = m; renderer.setRenderTarget(destino); renderer.compile(escenaTela, ojo); };
+      renderer.setRenderTarget(foto); compilar(renderer, escena, camara, todo); if (!todo) { con(mRincon, rincon); con(mFinal, null); } renderer.setRenderTarget(null); return compilados(renderer);
+    },
     dibujar(escena, camara) {
       renderer.getDrawingBufferSize(t);
       if (foto.width !== t.x || foto.height !== t.y) { foto.setSize(t.x, t.y); rincon.setSize(Math.ceil(t.x / 2), Math.ceil(t.y / 2)); mRincon.uniforms.uPaso.value.set(1 / t.x, 1 / t.y); mFinal.uniforms.uPaso.value.set(1 / rincon.width, 1 / rincon.height); }

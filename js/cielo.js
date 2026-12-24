@@ -69,6 +69,15 @@ setInterval(() => { if (aMano === null) poner(); }, 30000);
 alta.addEventListener('change', () => { todas = false; armar(); poner(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && aMano === null) poner(); });
 
+// Con la portada ya bajada, se adelanta la descarga del estadio en 3D: al tocar «Entrar a la cancha» sólo falta armarlo
+async function adelantar() {
+  const red = navigator.connection; if (red?.saveData || /2g|3g/.test(red?.effectiveType ?? '')) return;
+  const d = new DOMParser().parseFromString(await (await fetch('estadio.html')).text(), 'text/html');
+  for (const l of d.querySelectorAll('link[rel=modulepreload],link[rel=preload][as=fetch]')) fetch(l.getAttribute('href'), { priority: 'low' }).then(r => r.arrayBuffer()).catch(() => {});
+}
+const luego = () => setTimeout(() => adelantar().catch(() => {}), 1000);
+if (document.readyState === 'complete') luego(); else addEventListener('load', luego, { once: true });
+
 // La entrada: sube el nombre por detrás de la tribuna y caen papelitos
 await poner();
 await document.fonts?.ready;

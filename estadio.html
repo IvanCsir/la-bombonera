@@ -14,6 +14,40 @@
 <link rel="stylesheet" href="css/estadio.css">
 <script>addEventListener('pagereveal', e => { const t = e.viewTransition; t?.ready.catch(() => {}); window.pase = t?.finished.catch(() => {}); });</script>
 <script type="importmap">{ "imports": { "three": "./vendor/three/build/three.module.min.js", "three/addons/": "./vendor/three/examples/jsm/" } }</script>
+<!-- Todo lo que necesita el 3D, pedido de una vez: si no, el navegador lo descubre de a un archivo por nivel. La portada también lee esta lista (js/cielo.js) -->
+<link rel="modulepreload" href="vendor/three/build/three.module.min.js">
+<link rel="modulepreload" href="vendor/three/examples/jsm/controls/OrbitControls.js">
+<link rel="modulepreload" href="vendor/three/examples/jsm/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="js/atras.js">
+<link rel="modulepreload" href="js/bombonera/main.js">
+<link rel="modulepreload" href="js/bombonera/adentro.js">
+<link rel="modulepreload" href="js/bombonera/alrededores.js">
+<link rel="modulepreload" href="js/bombonera/andar.js">
+<link rel="modulepreload" href="js/bombonera/arboles.js">
+<link rel="modulepreload" href="js/bombonera/barrio.js">
+<link rel="modulepreload" href="js/bombonera/campo.js">
+<link rel="modulepreload" href="js/bombonera/copas.js">
+<link rel="modulepreload" href="js/bombonera/cuadras.js">
+<link rel="modulepreload" href="js/bombonera/escultor.js">
+<link rel="modulepreload" href="js/bombonera/estatuas.js">
+<link rel="modulepreload" href="js/bombonera/foto.js">
+<link rel="modulepreload" href="js/bombonera/gente.js">
+<link rel="modulepreload" href="js/bombonera/interior.js">
+<link rel="modulepreload" href="js/bombonera/laminas.js">
+<link rel="modulepreload" href="js/bombonera/lejos.js">
+<link rel="modulepreload" href="js/bombonera/materia.js">
+<link rel="modulepreload" href="js/bombonera/museo.js">
+<link rel="modulepreload" href="js/bombonera/obra.js">
+<link rel="modulepreload" href="js/bombonera/palcos.js">
+<link rel="modulepreload" href="js/bombonera/pasto.js">
+<link rel="modulepreload" href="js/bombonera/plano.js">
+<link rel="modulepreload" href="js/bombonera/planta.js">
+<link rel="modulepreload" href="js/bombonera/ropero.js">
+<link rel="modulepreload" href="js/bombonera/suelo.js">
+<link rel="modulepreload" href="js/bombonera/tribunas.js">
+<link rel="modulepreload" href="js/bombonera/vestuarios.js">
+<link rel="preload" href="datos/barrio.json" as="fetch" crossorigin>
+<link rel="preload" href="datos/lejos.json" as="fetch" crossorigin>
 </head>
 <body class="tres">
 <main>
