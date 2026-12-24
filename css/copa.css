@@ -130,7 +130,7 @@ small .fuerza{color:var(--oro);font-weight:700}
 .arbol .cruce>div{gap:.3rem;padding-inline:.35rem}
 .arbol .cruce .escudo{width:1.1rem;height:1.1rem}
 .arbol .cruce .pasa{font-weight:750}
-@media (min-width:1200px){.arbol{width:min(100vw - 4rem,1400px);margin-left:50%;transform:translateX(-50%)}}
+@media (min-width:1200px){.arbol{width:min(100vw - 8rem,1400px);margin-left:50%;transform:translateX(-50%)}}
 .columna{display:grid;grid-template:auto 1fr/minmax(0,1fr);min-width:0}
 .columna h3{margin:0 0 .4rem;text-align:center;font:600 .95rem 'Instrument Sans',sans-serif;color:var(--celeste)}
 .columna>div{display:flex;flex-direction:column}
