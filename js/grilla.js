@@ -93,7 +93,7 @@ function cierre() {
   final({
     juego: 'grilla', otra: empezar, proximo: 'La próxima grilla sale',
     titulo: n === 9 ? '¡Grilla completa!' : n >= 6 ? '¡Muy buena grilla!' : n ? `Llenaste ${n} de 9` : 'Esta vez no salió',
-    parrafos: [`${G.tarde ? 'Se acabó el tiempo. ' : ''}${n ? `Hiciste <b>${total()} puntos</b> con ${cuantos(n, 'casillero', 'casilleros')}` : 'No llenaste ningún casillero'}${G.errores.length ? ` y ${cuantos(G.errores.length, 'error', 'errores')}` : ''}.${practica ? '' : racha('grilla')}`],
+    parrafos: [`${G.tarde ? 'Se acabó el tiempo. ' : ''}${n ? `Hiciste <b>${total()} puntos</b> con ${cuantos(n, 'casillero', 'casilleros')}` : 'No llenaste ningún casillero'}${G.errores.length ? ` y ${n ? '' : 'tuviste '}${cuantos(G.errores.length, 'error', 'errores')}` : ''}.${practica ? '' : racha('grilla')}`],
     compartir: `La grilla de Boca, n.º ${numero(hoy)}: ${n}/9, ${total()} puntos\n${[0, 3, 6].map(f => [0, 1, 2].map(c => G.celdas[f + c] ? '🟨' : errados.has(f + c) ? '🟥' : '🟦').join('')).join('\n')}`,
   });
 }
