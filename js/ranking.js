@@ -34,7 +34,7 @@ export async function puesto(caja, juego) {
       await enviar();
     }
     const p = guardado.leer(`${juego}.puesto`);
-    mostrar(p?.dia === hoy ? `<p>${esc(perfil()?.apodo ?? '')}, quedaste <b>${p.puesto}.º de ${p.total}</b> en el ranking de hoy.</p>` : '');
+    mostrar(p?.dia === hoy ? `<p>${esc(perfil()?.apodo ?? '')}, quedaste <b>${p.puesto}.º de ${p.total}</b> en el ranking de hoy.</p>${p.sobre ? '<p>Completaste los cuatro juegos y ganaste un sobre. <a href="album.html">Abrilo en el álbum</a></p>' : ''}` : '');
   } catch (e) {
     if (/sin apodo|sin sesion/.test(e.message)) { guardado.poner('perfil', null); if (falta() && !caja.dataset.otra) { caja.dataset.otra = 1; return seguir(); } }
     console.warn(e);

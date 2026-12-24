@@ -14,7 +14,7 @@ export function final({ juego, titulo, parrafos, compartir, otra, proximo, libre
     <div class="acciones">${practica ? `<button type="button" id="otra">Jugar otra vez</button><a class="otro" href="${url}">Volver al de hoy</a>`
       : `<button type="button" id="compartir">Compartir</button><button type="button" class="al-ranking">Ver el ranking</button><a class="otro" href="${url}?practica">${libre}</a>`}</div>
     ${practica ? '' : `<div class="puesto" id="puesto"></div>
-    ${quedan.length ? `<p>Hoy te ${quedan.length === 1 ? 'queda' : 'quedan'} ${quedan.map(([, j]) => `<a href="${j.url}">${j.nombre}</a>`).join(', ').replace(/, ([^,]*)$/, ' y $1')}</p>` : '<p>Con este completaste los cuatro juegos de hoy.</p>'}
+    ${quedan.length ? `<p>Hoy te ${quedan.length === 1 ? 'queda' : 'quedan'} ${quedan.map(([, j]) => `<a href="${j.url}">${j.nombre}</a>`).join(', ').replace(/, ([^,]*)$/, ' y $1')}. Con los cuatro y tu cuenta ganás un sobre de figuritas.</p>` : '<p>Con este completaste los cuatro juegos de hoy.</p>'}
     <p class="chico">${proximo} en <span id="falta"></span>.</p>`}`;
   caja.hidden = false;
   if (practica) return void ($('otra').onclick = () => { caja.hidden = true; otra(); scrollTo(0, 0); });

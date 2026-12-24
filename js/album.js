@@ -8,6 +8,7 @@ import { armar, repartirHojas } from './album-hojas.js';
 import { montarCambios } from './cambios.js';
 import { conCuenta, llamar, pedirCuenta, pieDeCuenta } from './cuenta.js';
 import { claveDia, utc } from './dia.js';
+import { avisoDe, invitacion, montarGanar, olvidarInvitacion } from './ganar.js';
 
 const QUIETO = suave === 'auto';
 const fecha = f => new Date(utc(f)).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -172,6 +173,7 @@ const DE_MUESTRA = ['2007-j', '1981-j', '2000-j', '1977-j', '1963-j']; // sin cu
 const hora = +new Intl.DateTimeFormat('es-AR', { hour: 'numeric', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date());
 const LUZ = hora < 5 || hora > 20 ? 'noche' : hora < 6 ? 'alba' : hora < 8 ? 'amanecer' : hora < 11 ? 'manana' : hora < 16 ? 'dia' : hora < 19 ? 'tarde' : hora < 20 ? 'atardecer' : 'anochecer';
 for (const x of document.querySelectorAll('[data-luz]')) x[x.tagName === 'IMG' ? 'src' : 'srcset'] = `fotos/portada/${LUZ}-${x.dataset.luz}.webp`;
+let premios = [];
 function tablero() {
   const total = Object.keys(figus).length, mias = Object.keys(E.tengo).filter(k => figus[k]).length, r = repetidas(E);
   const llenas = D.paginas.filter(p => tiene(p) === p.figus.length).length;
@@ -181,10 +183,18 @@ function tablero() {
   const sinVer = E.cambios.filter(c => !c.visto), esperan = E.pedidos.length, nuevas = E.nuevas.length;
   $('avisoCambio').hidden = !sinVer.length;
   $('avisoCambio').innerHTML = sinVer.length ? `${sinVer.length === 1 ? `¡Cambio hecho! ${esc(sinVer[0].con ?? 'Otro hincha')} te dio ${esc(titulo(figus[sinVer[0].recibi]))}, ${figus[sinVer[0].recibi].a}.` : `¡Se hicieron ${sinVer.length} de tus cambios!`} <button type="button" class="liso">Ver</button>` : '';
+  // Los sobres ganados se avisan en el puesto hasta que se abre uno
+  if (E.premios.length && actual < 0) {
+    const ids = E.premios.map(p => p.id);
+    premios = [...premios.filter(p => !ids.includes(p.id)), ...E.premios];
+    E = { ...E, premios: [] };
+    pedir('ver_premios', { p_ids: ids }).catch(() => {});
+  }
+  $('avisoPremio').hidden = !premios.length;
+  $('avisoPremio').textContent = premios.length ? avisoDe(premios) : '';
   // Los objetos muestran lo que hay de verdad: los sobres que quedan y las últimas figuritas
-  $('abrir').disabled = dentro && !E.sobres;
-  $('abrir').firstElementChild.textContent = dentro && !E.sobres ? 'No quedan sobres' : 'Abrir un sobre';
-  $('cajaSobres').innerHTML = Array.from({ length: dentro ? E.sobres : 2 }, (_, i) => `<i class="envase" style="--i:${i}"></i>`).join('');
+  $('abrir').firstElementChild.textContent = dentro && !E.sobres ? 'Ganar sobres' : 'Abrir un sobre';
+  $('cajaSobres').innerHTML = Array.from({ length: dentro ? Math.min(E.sobres, TOPE) : 2 }, (_, i) => `<i class="envase" style="--i:${i}"></i>`).join('');
   $('datoSobres').textContent = dentro && E.sobres ? `${E.sobres}` : '';
   $('datoMias').textContent = nuevas ? `${nuevas} por pegar` : r ? cuantos(r, 'repetida', 'repetidas') : '';
   $('datoCambios').textContent = sinVer.length ? '¡Cambio hecho!' : esperan ? `${esperan} esperando` : '';
@@ -194,7 +204,6 @@ function tablero() {
   $('cartel').innerHTML = `${muestra.slice(3, 5).map(f => `<i>${imagen(f)}</i>`).join('')}<svg viewBox="0 0 48 30" aria-hidden="true"><path d="M2 9h38M32 2l8 7-8 7M46 22H8M16 15l-8 7 8 7"/></svg>`;
   const vuelve = guardado.leer('album.anio');
   $('abrirAlbum').href = `#${paginas[vuelve] ? vuelve : ultimo}`;
-  $('tapaAnios').textContent = `1908 a ${ultimo}`;
   falta();
   // Con el libro abierto: la próxima hoja con figuritas por pegar
   $('porPegar').hidden = !nuevas;
@@ -207,7 +216,7 @@ function falta() {
   if (!dentro) { $('proximo').textContent = ''; return; }
   if (claveDia() !== E.dia && claveDia() !== diaPedido) { diaPedido = claveDia(); return refrescar(); } // una vez por día: el reloj de acá puede estar mal
   const t = Math.floor((864e5 - (Date.now() - 3 * 36e5) % 864e5) / 60000), resta = t < 60 ? cuantos(t + 1, 'minuto', 'minutos') : `${Math.floor(t / 60)} h ${t % 60} min`;
-  $('proximo').textContent = E.sobres >= TOPE ? `Tenés ${E.sobres} sobres, el máximo que se guarda.` : `${E.sobres ? `Te ${E.sobres === 1 ? 'queda un sobre' : `quedan ${E.sobres} sobres`}. ` : ''}Los próximos dos llegan en ${resta}.`;
+  $('proximo').textContent = E.sobres - E.extra >= TOPE ? `Tenés ${E.sobres} sobres. Los del día se juntan hasta seis: abrí alguno para que lleguen más.` : `${E.sobres ? `Te ${E.sobres === 1 ? 'queda un sobre' : `quedan ${E.sobres} sobres`}. ` : ''}Los próximos dos llegan en ${resta}.`;
 }
 let diaPedido = null;
 setInterval(falta, 20000);
@@ -217,21 +226,25 @@ async function entrar() {
   const caja = $('cuenta');
   dentro = false;
   E = VACIO;
+  premios = [];
   $('pieCuenta').innerHTML = '';
   if (conCuenta()) caja.innerHTML = '<p>Cargando tu álbum…</p>';
   try {
-    const listo = await pedirCuenta(caja, { desde: 'album', seguir: entrar, titulo: 'Para juntar figuritas hay que iniciar sesión' });
-    let sumadas = 0;
+    const listo = await pedirCuenta(caja, { desde: 'album', seguir: entrar, titulo: invitacion() ? 'Te invitaron al álbum: si creás tu cuenta hoy, empezás con un sobre más' : 'Para juntar figuritas hay que iniciar sesión' });
+    let sumadas = 0, tarde = false;
     if (listo) {
       poner(await pedir('mi_album'));
       // lo que se juntó en este navegador cuando el álbum no pedía cuenta: pasa una sola vez, sin las repetidas
       const viejas = Object.keys(guardado.leer('album')?.tengo ?? {}).filter(k => figus[k]), habia = Object.keys(E.tengo).length;
       if (viejas.length && !E.importado) { poner(await pedir('importar_album', { p_figuritas: viejas })); guardado.poner('album', null); sumadas = Object.keys(E.tengo).length - habia; }
+      if (invitacion()) { const r = await pedir('aceptar_invitacion', { p_codigo: invitacion() }); poner(r.album); tarde = !r.ok; olvidarInvitacion(); }
       dentro = true;
       caja.innerHTML = '';
       pieDeCuenta($('pieCuenta'), entrar);
     }
     repintar();
+    if (!premios.length) ofrecerGanar();
+    if (tarde) $('proximo').textContent = 'Las invitaciones son sólo para cuentas nuevas. Podés invitar vos con tu enlace, en «Ganar más sobres».';
     if (sumadas) $('proximo').textContent = `Pasamos a tu cuenta ${cuantos(sumadas, 'figurita', 'figuritas')} de este navegador. Las repetidas no pasan.`;
   } catch (e) {
     if (/sin (sesion|apodo)/.test(e.message) && !entrar.otra) { entrar.otra = true; guardado.poner('perfil', null); return entrar(); }
@@ -256,6 +269,7 @@ async function refrescar() {
   try { poner(await pedir('mi_album')); }
   catch (e) { if (/sin (sesion|apodo)/.test(e.message)) sinSesion(); return; }
   cambios.alDia();
+  ganar.alDia();
   if (JSON.stringify(E.tengo) !== antes && !document.querySelector('dialog[open]')) repintar(); else tablero();
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - ultima > 20000) refrescar(); });
@@ -274,6 +288,14 @@ function conSesion(f) {
   if (!QUIETO) $('cuenta').animate([{ transform: 'none' }, { transform: 'translateY(-10px)' }, { transform: 'none' }], { duration: 380, easing: 'ease-out' });
 }
 $('cambiar').onclick = () => conSesion(cambios.abrir);
+const ganar = montarGanar({ album: () => E, dentro: () => dentro, entrar: () => conSesion(() => {}), cambiar: () => conSesion(cambios.abrir) });
+$('masSobres').onclick = ganar.abrir;
+// Sale sola la primera vez que se ve el puesto y, con cuenta, una vez por día si no quedan sobres. Con una invitación no: ahí lo primero es entrar.
+function ofrecerGanar() {
+  const vista = guardado.leer('ganar');
+  if (invitacion() || (vista && !(dentro && !E.sobres && vista !== claveDia()))) return;
+  setTimeout(() => { if (actual < 0 && !document.querySelector('dialog[open]')) ganar.abrir(); }, 900);
+}
 $('avisoCambio').onclick = e => { if (e.target.closest('button')) cambios.abrir(); };
 
 // ---- Mis figuritas: las que faltan pegar y las repetidas ----
@@ -301,7 +323,7 @@ $('porPegar').onclick = () => abrirEn(pendiente());
 function apertura() {
   if (!E.sobres) return tablero();
   const caja = $('apertura');
-  caja.innerHTML = `<div><button type="button" class="sobre envase" id="sobre"><span class="escudo"><img src="fotos/escudo.svg" alt=""></span><b>1908 a ${ultimo}</b><small>${EN_SOBRE} figuritas</small></button><p class="guia">Tocá el sobre para abrirlo</p></div>`;
+  caja.innerHTML = `<div><button type="button" class="sobre envase" id="sobre" aria-label="Abrir el sobre, trae ${EN_SOBRE} figuritas"></button><p class="guia">Tocá el sobre para abrirlo</p></div>`;
   $('sobre').onclick = async () => {
     const sobre = $('sobre'), guia = caja.querySelector('.guia');
     sobre.disabled = true;
@@ -318,6 +340,7 @@ function apertura() {
       return;
     }
     poner(r.album);
+    premios = [];
     if (!sobre.isConnected) return tablero(); // cerró la ventana antes: quedan por pegar
     sobre.classList.add('roto');
     setTimeout(() => destapar({ salen: r.salen.filter(k => figus[k]), estrenos: r.estrenos.filter(k => figus[k]) }), QUIETO ? 0 : 620);
@@ -329,10 +352,11 @@ function destapar({ salen, estrenos }) {
   if (!caja.open) return;
   caja.innerHTML = `<div class="salieron"><h2 tabindex="-1">${n === salen.length ? '¡Todas nuevas!' : n ? `${cuantos(n, 'nueva', 'nuevas')} y ${cuantos(salen.length - n, 'repetida', 'repetidas')}` : 'Todas repetidas'}</h2>
     <ul>${salen.map((k, i) => { const f = figus[k]; return `<li class="${'pe'.includes(f.k[0]) ? 'doble' : ''}" style="--orden:${i}"><span class="${clase(f)}">${cuerpo(f)}</span><span class="marca ${estrenos.includes(k) ? 'nueva' : ''}">${f.a}, ${estrenos.includes(k) ? 'nueva' : 'repetida'}</span></li>`; }).join('')}</ul>
-    <div class="acciones">${n ? `<button type="button" class="entrar" id="pegar">Pegarlas en el álbum</button>` : ''}${E.sobres ? `<button type="button" class="${n ? 'liso' : 'entrar'}" id="otro">Abrir otro (${E.sobres})</button>` : ''}${n ? '' : '<button type="button" class="liso" id="cerrar">Cerrar</button>'}</div></div>`;
+    <div class="acciones">${n ? `<button type="button" class="entrar" id="pegar">Pegarlas en el álbum</button>` : ''}${E.sobres ? `<button type="button" class="${n ? 'liso' : 'entrar'}" id="otro">Abrir otro (${E.sobres})</button>` : ''}${E.sobres ? '' : '<button type="button" class="liso" id="ganarMas">Ganar más sobres</button>'}${n ? '' : '<button type="button" class="liso" id="cerrar">Cerrar</button>'}</div></div>`;
   caja.querySelector('h2').focus({ preventScroll: true });
   if ($('pegar')) $('pegar').onclick = () => { caja.close(); abrirEn(Math.min(...estrenos.map(k => figus[k].v))); };
   if ($('otro')) $('otro').onclick = apertura;
+  if ($('ganarMas')) $('ganarMas').onclick = () => { caja.close(); ganar.abrir(); };
   if ($('cerrar')) $('cerrar').onclick = () => caja.close();
 }
 $('apertura').addEventListener('close', () => { $('apertura').innerHTML = ''; tablero(); });
@@ -390,7 +414,7 @@ $('volver').onclick = () => {
   alPuesto();
 };
 $('abrirAlbum').onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); abrirEn(vistas.findIndex(v => v.hash === e.currentTarget.hash)); };
-$('abrir').onclick = () => conSesion(apertura);
+$('abrir').onclick = () => conSesion(() => E.sobres ? apertura() : ganar.abrir());
 addEventListener('hashchange', () => {
   const v = deHash();
   if (v < 0) { if (actual >= 0) alPuesto(); } else if (actual < 0) pantalla(() => mostrar(v)); else ir(v);

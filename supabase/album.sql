@@ -9,6 +9,8 @@
 --   publicar_cambio(ofrece, busca, cualquiera)  se cruza en el momento o queda esperando; {cambio, album}
 --   cancelar_cambio(id)                     la ofrecida vuelve
 --   ver_cambios()                           marca como vistos los cambios hechos
+--   aceptar_invitacion(codigo)              la cuenta nueva que llegó con el enlace de otro: un sobre para cada uno; {ok, album}
+--   ver_premios(ids)                        marca como vistos los avisos de sobres ganados
 --   importar_album(figuritas)               una sola vez: lo que se había juntado en el navegador, sin repetidas
 
 create table public.figuritas (
@@ -20,7 +22,22 @@ create table public.albumes (
   jugador_id bigint primary key references public.jugadores on delete cascade,
   dia date not null default public.hoy_ar(),
   sobres smallint not null default 2 check (sobres between 0 and 6),
-  importado boolean not null default false
+  importado boolean not null default false,
+  extra int not null default 0 check (extra >= 0),   -- los ganados: aparte de los del día y sin tope
+  racha int not null default 1,                      -- días seguidos entrando al álbum, hasta «dia»
+  codigo text not null unique default substr(replace(gen_random_uuid()::text, '-', ''), 1, 10)  -- el de su enlace para invitar
+);
+
+-- Los sobres ganados, uno por fila. La clave evita darlo dos veces: el día o, si invitó a alguien, el id de esa cuenta.
+-- No se premia publicar en X: sus reglas para desarrolladores lo prohíben («Pay to engage») y «Entrar con X» depende de ellas.
+create table public.premios (
+  id bigint generated always as identity primary key,
+  jugador_id bigint not null references public.jugadores on delete cascade,
+  motivo text not null check (motivo in ('juegos', 'racha', 'cambio', 'amigo', 'bienvenida')),
+  clave text not null,
+  dia date not null default public.hoy_ar(),
+  visto boolean not null default false,
+  unique (jugador_id, motivo, clave)
 );
 
 -- cuantas incluye la pegada. La que se ofrece en un pedido se descuenta de acá hasta que se cambia o se cancela
@@ -53,19 +70,30 @@ alter table public.figuritas enable row level security;
 alter table public.albumes enable row level security;
 alter table public.tengo enable row level security;
 alter table public.pedidos enable row level security;
-revoke all on public.figuritas, public.albumes, public.tengo, public.pedidos from public, anon, authenticated;
+alter table public.premios enable row level security;
+revoke all on public.figuritas, public.albumes, public.tengo, public.pedidos, public.premios from public, anon, authenticated;
 
 -- ---------- internas ----------
+create function public.premiar(p_jugador bigint, p_motivo text, p_clave text) returns void language plpgsql volatile set search_path = '' as $$
+begin
+  insert into public.premios (jugador_id, motivo, clave) values (p_jugador, p_motivo, p_clave) on conflict do nothing;
+  if not found then return; end if;
+  insert into public.albumes (jugador_id) values (p_jugador) on conflict do nothing;
+  update public.albumes set extra = extra + 1 where jugador_id = p_jugador;
+end $$;
+
 -- quien llama, con su álbum creado, los sobres al día y la fila tomada: dos pedidos juntos de la misma persona van en fila
 create function public.mi_jugador() returns bigint language plpgsql volatile security definer set search_path = '' as $$
-declare u uuid := public.cuenta(); j bigint; hoy date := public.hoy_ar();
+declare u uuid := public.cuenta(); j bigint; hoy date := public.hoy_ar(); v_racha int;
 begin
   select id into j from public.jugadores where user_id = u;
   if j is null then raise exception 'sin apodo'; end if;
   insert into public.albumes (jugador_id) values (j) on conflict do nothing;
   perform 1 from public.albumes where jugador_id = j for update;
   -- dos por día; los que no se abren se juntan hasta seis
-  update public.albumes set sobres = least(6, sobres + 2 * (hoy - dia)), dia = hoy where jugador_id = j and dia < hoy;
+  update public.albumes set sobres = least(6, sobres + 2 * (hoy - dia)), racha = case when hoy - dia = 1 then racha + 1 else 1 end, dia = hoy
+    where jugador_id = j and dia < hoy returning racha into v_racha;
+  if v_racha % 7 = 0 then perform public.premiar(j, 'racha', hoy::text); end if;
   return j;
 end $$;
 
@@ -80,7 +108,10 @@ $$;
 
 create function public.album_de(p_jugador bigint) returns json language sql stable set search_path = '' as $$
   select json_build_object(
-    'dia', a.dia, 'sobres', a.sobres, 'importado', a.importado,
+    'dia', a.dia, 'sobres', a.sobres + a.extra, 'extra', a.extra, 'importado', a.importado, 'racha', a.racha, 'codigo', a.codigo,
+    'juegos', (select count(*) from public.resultados r where r.jugador_id = p_jugador and r.dia = public.hoy_ar()),
+    'ganados', (select coalesce(json_object_agg(x.motivo, x.n), '{}') from (select p.motivo, count(*) as n from public.premios p where p.jugador_id = p_jugador and p.dia = public.hoy_ar() group by p.motivo) x),
+    'premios', (select coalesce(json_agg(json_build_object('id', p.id, 'motivo', p.motivo) order by p.id), '[]') from public.premios p where p.jugador_id = p_jugador and not p.visto),
     'tengo', (select coalesce(json_object_agg(t.figurita, t.cuantas), '{}') from public.tengo t where t.jugador_id = p_jugador),
     'nuevas', (select coalesce(json_agg(t.figurita), '[]') from public.tengo t where t.jugador_id = p_jugador and t.nueva),
     'pedidos', (select coalesce(json_agg(json_build_object('id', p.id, 'ofrece', p.ofrece, 'busca', p.busca, 'cualquiera', p.cualquiera) order by p.id desc), '[]')
@@ -101,7 +132,8 @@ end $$;
 create function public.abrir_sobre() returns json language plpgsql volatile security definer set search_path = '' as $$
 declare j bigint := public.mi_jugador(); v_salen text[]; v_estrenos text[]; f text;
 begin
-  update public.albumes set sobres = sobres - 1 where jugador_id = j and sobres > 0;
+  -- primero los del día, que tienen tope
+  update public.albumes set sobres = greatest(sobres - 1, 0), extra = extra - (sobres = 0)::int where jugador_id = j and sobres + extra > 0;
   if not found then raise exception 'sin sobres'; end if;
   select array_agg(x.id) into v_salen from (select id from public.figuritas where not fuera order by random() limit 12) x;
   select coalesce(array_agg(x), '{}') into v_estrenos from unnest(v_salen) x where not public.tiene(j, x);
@@ -160,6 +192,8 @@ begin
       values (j, p_ofrece, v_busca, p_cualquiera, o.ofrece, o.jugador_id, now(), true) returning id into v_id;
     perform public.dar(j, o.ofrece);
     perform public.dar(o.jugador_id, p_ofrece);
+    perform public.premiar(j, 'cambio', public.hoy_ar()::text);  -- el primero del día de cada uno
+    perform public.premiar(o.jugador_id, 'cambio', public.hoy_ar()::text);
     v_cambio := json_build_object('id', v_id, 'di', p_ofrece, 'recibi', o.ofrece, 'con', o.apodo);
   end if;
   return json_build_object('cambio', v_cambio, 'album', public.album_de(j));
@@ -181,6 +215,31 @@ begin
   update public.pedidos set visto = true where jugador_id = j and recibida is not null and not visto;
 end $$;
 
+create function public.ver_premios(p_ids bigint[]) returns void language plpgsql volatile security definer set search_path = '' as $$
+declare j bigint := public.mi_jugador();
+begin
+  update public.premios set visto = true where jugador_id = j and id = any(p_ids) and not visto;
+end $$;
+
+-- Vale una vez por cuenta, en su primer día, y sólo si quien invita ya estaba. Quien invita gana hasta cinco por día;
+-- la cuenta nueva se lleva el suyo igual.
+create function public.aceptar_invitacion(p_codigo text) returns json language plpgsql volatile security definer set search_path = '' as $$
+declare j bigint; v_de bigint; v_ok boolean := false;
+begin
+  perform pg_advisory_xact_lock(hashtext('bombonera.cambios')::bigint);  -- toca dos álbumes, como los cambios: en fila
+  j := public.mi_jugador();
+  select a.jugador_id into v_de from public.albumes a where a.codigo = p_codigo and a.jugador_id < j;
+  if v_de is not null and exists (select 1 from public.jugadores where id = j and created_at > now() - interval '1 day')
+    and not exists (select 1 from public.premios where jugador_id = j and motivo = 'bienvenida') then
+    v_ok := true;
+    perform public.premiar(j, 'bienvenida', '1');
+    if (select count(*) from public.premios where jugador_id = v_de and motivo = 'amigo' and dia = public.hoy_ar()) < 5 then
+      perform public.premiar(v_de, 'amigo', j::text);
+    end if;
+  end if;
+  return json_build_object('ok', v_ok, 'album', public.album_de(j));
+end $$;
+
 -- No se puede comprobar lo que dice el navegador: entran sin repetidas y no más de las que se pudieron juntar desde que existe el álbum
 create function public.importar_album(p_figuritas text[]) returns json language plpgsql volatile security definer set search_path = '' as $$
 declare j bigint := public.mi_jugador();
@@ -194,8 +253,8 @@ begin
   return public.album_de(j);
 end $$;
 
-revoke all on function public.mi_jugador(), public.tiene(bigint, text), public.dar(bigint, text), public.album_de(bigint), public.mi_album(), public.abrir_sobre(), public.pegar(text[]),
+revoke all on function public.premiar(bigint, text, text), public.ver_premios(bigint[]), public.aceptar_invitacion(text), public.mi_jugador(), public.tiene(bigint, text), public.dar(bigint, text), public.album_de(bigint), public.mi_album(), public.abrir_sobre(), public.pegar(text[]),
   public.canjear(text), public.publicar_cambio(text, text[], boolean), public.cancelar_cambio(bigint), public.ver_cambios(), public.importar_album(text[])
   from public, anon, authenticated;
 grant execute on function public.mi_album(), public.abrir_sobre(), public.pegar(text[]), public.canjear(text), public.publicar_cambio(text, text[], boolean),
-  public.cancelar_cambio(bigint), public.ver_cambios(), public.importar_album(text[]) to authenticated;
+  public.cancelar_cambio(bigint), public.ver_cambios(), public.importar_album(text[]), public.ver_premios(bigint[]), public.aceptar_invitacion(text) to authenticated;

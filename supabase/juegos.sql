@@ -160,14 +160,20 @@ declare u uuid := public.cuenta(); v_jugador bigint; c record;
 begin
   select id into v_jugador from public.jugadores where user_id = u;
   if v_jugador is null then raise exception 'sin apodo'; end if;
+  perform 1 from public.jugadores where id = v_jugador for no key update;  -- dos resultados juntos de la misma persona van en fila
   -- se acepta también el de ayer, por las partidas que cruzan la medianoche
   if p_dia is null or p_dia > public.hoy_ar() or p_dia < public.hoy_ar() - 1 then raise exception 'dia invalido'; end if;
   select * into c from public.calificar(p_juego, p_detalle);
   insert into public.resultados (jugador_id, juego, dia, puntos, marca, detalle)
   values (v_jugador, p_juego, p_dia, c.puntos, c.marca, c.detalle)
   on conflict (jugador_id, juego, dia) do nothing;
+  -- con los cuatro del día, un sobre para el álbum (premiar y premios están en album.sql)
+  if (select count(*) from public.resultados x where x.jugador_id = v_jugador and x.dia = p_dia) = 4 then
+    perform public.premiar(v_jugador, 'juegos', p_dia::text);
+  end if;
   return (
-    select json_build_object('puesto', r.puesto, 'total', r.total, 'puntos', r.puntos)
+    select json_build_object('puesto', r.puesto, 'total', r.total, 'puntos', r.puntos,
+      'sobre', exists (select 1 from public.premios p where p.jugador_id = v_jugador and p.motivo = 'juegos' and p.clave = p_dia::text))
     from (select x.jugador_id, x.puntos, rank() over (order by x.marca desc, x.created_at) as puesto, count(*) over () as total
           from public.resultados x where x.juego = p_juego and x.dia = p_dia) r
     where r.jugador_id = v_jugador);

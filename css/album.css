@@ -24,24 +24,18 @@
 .objeto:hover .cuerpo{transform:translateY(calc(var(--m)*-1.2))}
 .dato{position:absolute;right:calc(var(--m)*-1.8);bottom:calc(var(--m)*2.5);z-index:2;min-width:2.1em;padding:.4rem .6rem .45rem;border-radius:4px;background:var(--marino);color:#fff;font:800 clamp(.9rem,calc(var(--m)*2.1),1.2rem)/1 Anybody,sans-serif;font-stretch:95%;text-align:center;white-space:nowrap;box-shadow:0 4px 12px rgba(5,29,86,.5)}
 .dato:empty{display:none}
-.objeto:disabled{cursor:default}
-.objeto:disabled .rotulo{background:var(--marino);color:#fff}
-.objeto:disabled .rotulo::after{border-top-color:var(--marino)}
-.objeto:disabled .cuerpo{transform:none}
 
-/* El libro cerrado: la franja, el escudo y el canto de las hojas */
-.tapa{width:calc(var(--m)*34);height:calc(var(--m)*46);border-radius:3px 6px 6px 3px;background:linear-gradient(90deg,rgba(5,29,86,.55),transparent 5%,rgba(255,255,255,.16) 7%,transparent 12%),linear-gradient(var(--azul) 40%,var(--oro) 40% 69%,var(--azul) 69%);box-shadow:3px 2px 0 #fff,5px 4px 0 #b9cbea,8px 6px 0 #fff,10px 8px 0 #b9cbea,13px 10px 0 var(--marino),0 0 0 1px rgba(5,29,86,.6);color:#fff;view-transition-name:album}
+/* El libro cerrado y el sobre son imágenes: las hace scripts/album/objetos.html */
+.tapa{width:calc(var(--m)*35.2);height:calc(var(--m)*48);view-transition-name:album}
+.tapa img{display:block;width:100%;height:100%;filter:drop-shadow(0 calc(var(--m)*.6) calc(var(--m)*1.1) rgba(2,14,44,.6))}
 .leyendo .tapa{view-transition-name:none}
-.tapa b{position:absolute;left:9%;right:4%;top:6%;font:900 calc(var(--m)*6.5)/.86 Anybody,sans-serif;font-stretch:125%;letter-spacing:-.03em;text-align:left;width:min-content}
-.tapa img{position:absolute;left:50%;top:54.5%;translate:-50% -50%;height:41%}
-.tapa>span{position:absolute;left:9%;right:9%;bottom:6%;font:800 calc(var(--m)*3)/1 Anybody,sans-serif;font-stretch:110%;text-align:left}
 .o-album .dato{right:calc(var(--m)*-3.4);bottom:auto;top:calc(var(--m)*10);background:var(--oro);color:var(--marino);font-size:clamp(1.1rem,calc(var(--m)*3),1.7rem);rotate:5deg}
 
 /* El sobre: el mismo en la caja y al abrirlo */
-.envase{display:block;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.28) 42%,transparent 52%),linear-gradient(var(--azul) 34%,var(--oro) 34% 72%,var(--azul) 72%);clip-path:polygon(0 1.5%,3% 0,6% 1.5%,9% 0,12% 1.5%,15% 0,18% 1.5%,21% 0,24% 1.5%,27% 0,30% 1.5%,33% 0,36% 1.5%,39% 0,42% 1.5%,45% 0,48% 1.5%,51% 0,54% 1.5%,57% 0,60% 1.5%,63% 0,66% 1.5%,69% 0,72% 1.5%,75% 0,78% 1.5%,81% 0,84% 1.5%,87% 0,90% 1.5%,93% 0,96% 1.5%,100% 0,100% 98.5%,97% 100%,94% 98.5%,91% 100%,88% 98.5%,85% 100%,82% 98.5%,79% 100%,76% 98.5%,73% 100%,70% 98.5%,67% 100%,64% 98.5%,61% 100%,58% 98.5%,55% 100%,52% 98.5%,49% 100%,46% 98.5%,43% 100%,40% 98.5%,37% 100%,34% 98.5%,31% 100%,28% 98.5%,25% 100%,22% 98.5%,19% 100%,16% 98.5%,13% 100%,10% 98.5%,7% 100%,4% 98.5%,0 100%)}
+.envase{display:block;background:url(../fotos/album-sobre.webp) center/100% 100% no-repeat;filter:drop-shadow(0 4px 9px rgba(2,14,44,.5))}
 .o-sobres .cuerpo{width:calc(var(--m)*25);height:calc(var(--m)*32)}
 .o-sobres .cuerpo::before{content:'';position:absolute;left:0;right:0;bottom:0;height:50%;background:var(--marino);border-radius:4px}
-.o-sobres .envase{position:absolute;left:calc(var(--m)*(1.6 + var(--i)*1.45));bottom:calc(var(--m)*(4 + var(--i)*.5));width:calc(var(--m)*14.5);height:calc(var(--m)*24);rotate:calc(-7deg + var(--i)*3.2deg);background-color:var(--azul)}
+.o-sobres .envase{position:absolute;left:calc(var(--m)*(1.2 + var(--i)*1.45));bottom:calc(var(--m)*(4 + var(--i)*.5));width:calc(var(--m)*15.5);height:calc(var(--m)*25);rotate:calc(-7deg + var(--i)*3.2deg)}
 .o-sobres .frente{position:absolute;inset:auto 0 0;height:40%;display:grid;place-items:center;border-radius:0 0 4px 4px;background:linear-gradient(var(--oro) 78%,#e0a400 78%);font:900 calc(var(--m)*4.6)/1 Anybody,sans-serif;font-stretch:110%;box-shadow:0 -4px 10px rgba(5,29,86,.45)}
 .o-sobres .dato{bottom:calc(var(--m)*10.5);font-size:clamp(1.1rem,calc(var(--m)*3),1.7rem)}
 
@@ -58,13 +52,13 @@
 #cartel>svg{position:absolute;z-index:1;left:50%;top:50%;translate:-50% -50%;width:calc(var(--m)*9.5);overflow:visible}
 #cartel>svg path{fill:none;stroke:var(--marino);stroke-width:5}
 
-.mostrador{background:var(--marino);display:grid;grid-template-columns:1fr auto;gap:.8rem 3rem;align-items:center;padding:1.1rem max(1.1rem,calc((100% - 1080px)/2)) max(1.2rem,env(safe-area-inset-bottom))}
+.mostrador{background:var(--marino);display:grid;grid-template-columns:minmax(0,1fr) fit-content(29rem);gap:.8rem 3rem;align-items:center;padding:1.1rem max(1.1rem,calc((100% - 1080px)/2)) max(1.2rem,env(safe-area-inset-bottom))}
 .mostrador>div>p{max-width:38em}
 .mostrador #estado{font-weight:600;text-wrap:pretty}
 #proximo{font-size:.98rem;font-variant-numeric:tabular-nums}
 #proximo:empty{display:none}
 #avisoCambio .liso{padding:0}
-#avisoCambio{margin-top:.3rem;color:var(--oro);font-weight:600}
+:is(#avisoCambio,#avisoPremio){margin-top:.3rem;color:var(--oro);font-weight:600}
 .mostrador .ingreso,.mostrador .permiso{margin:0}
 .mostrador .ingreso .chico{margin-top:.5rem;font-size:.95rem}
 .mostrador .permiso .si{background:var(--oro);color:var(--marino)}
@@ -207,11 +201,8 @@ button.figu:hover{transform:scale(1.04);box-shadow:0 9px 20px rgba(5,29,86,.5);z
 /* Abrir el sobre: a pantalla completa, con el sobre a contraluz */
 .apertura{background:repeating-conic-gradient(from 4deg at 50% 44%,rgba(141,181,242,.13) 0 9deg,transparent 9deg 18deg),radial-gradient(circle at 50% 44%,#2f6be0,var(--azul) 34%,var(--marino) 78%);width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0;overflow:auto;overscroll-behavior:contain}
 .apertura>div{min-height:100%;display:flex;flex-direction:column;justify-content:center;max-width:1000px;margin:0 auto;padding:1.2rem .8rem;text-align:center;color:#fff}
-.sobre{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.9rem;width:min(330px,72vw,46dvh);aspect-ratio:5/7.4;margin:0 auto;border:0;padding:12% 0 0;cursor:pointer;color:var(--marino);transition:transform .2s cubic-bezier(.2,.8,.3,1.3)}
+.sobre{width:min(330px,72vw,42dvh);aspect-ratio:.62;margin:0 auto;border:0;padding:0;cursor:pointer;transition:transform .2s cubic-bezier(.2,.8,.3,1.3)}
 .sobre:hover{transform:scale(1.03) rotate(-1deg)}
-.sobre .escudo img{display:block;height:min(112px,15dvh);width:auto}
-.sobre b{font:900 clamp(1.35rem,5.4vw,1.9rem)/1 Anybody,sans-serif;font-stretch:105%}
-.sobre small{font-size:1rem;font-weight:600;color:#fff;margin-top:auto;padding-bottom:12%}
 .guia{margin-top:1.4rem;font-weight:600;font-size:1.15rem}
 .roto{animation:romper .62s ease-in forwards;pointer-events:none}
 .roto+.guia{visibility:hidden}
@@ -303,6 +294,25 @@ button.figu:hover{transform:scale(1.04);box-shadow:0 9px 20px rgba(5,29,86,.5);z
 /* Mis figuritas: usa la ventana de los cambios */
 .mias .elegir{max-height:none;overflow:visible}
 .mias .entrar{margin:0 0 1rem}
+
+/* Ganar más sobres: también usa la ventana de los cambios */
+.ganar .invitar{background:var(--oro);border-radius:4px;padding:1.1rem;margin-top:.8rem}
+.ganar .invitar h3{font-size:1.4rem}
+.ganar .enlace{margin-top:.7rem;padding:.6rem .8rem;border-radius:4px;background:#fff;font-weight:600;overflow-wrap:anywhere;user-select:all}
+.ganar .acciones{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.7rem}
+.ganar .acciones .entrar{flex:1 1 auto;text-align:center;margin:0;padding-inline:1rem;background:var(--marino);color:#fff;white-space:nowrap}
+.ganar .acciones .entrar:hover{background:var(--azul)}
+.ganar .presenta{display:flex;align-items:center;gap:1.4rem;margin-top:1rem;font-size:1.1rem;font-weight:600}
+.ganar .presenta .envase{flex:none;width:92px;height:148px;margin-left:.4rem;rotate:-6deg}
+.ganar>div>.entrar{margin:0;background:var(--marino);color:#fff}
+.ganar>div>.entrar:hover{background:var(--azul)}
+.motivos{margin:.6rem 0 1.1rem!important}
+.motivos li{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;padding:1rem 0;border-bottom:1px solid rgba(5,29,86,.15)}
+.motivos li>div{flex:1 1 15rem}
+.motivos h3{margin:0 0 .2rem}
+.motivos li>:is(a,b){font-weight:700}
+.motivos li>b{background:var(--marino);color:#fff;border-radius:4px;padding:.3rem .7rem}
+.motivos .llena{flex:1 0 100%}
 
 /* Celular acostado: la barra se reparte a los costados del libro */
 @media (max-height:520px) and (min-aspect-ratio:1/1){

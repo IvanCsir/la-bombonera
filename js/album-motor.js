@@ -3,6 +3,7 @@ export const TOPE = 6, EN_SOBRE = 12, CANJE = 3, PEDIDOS = 20, BUSCADAS = 100;
 export const EPOCAS = [[1908, 1919], ...Array.from({ length: 10 }, (_, i) => [1920 + i * 10, 1929 + i * 10]), [2020, 2029]];
 export const epocaDe = a => EPOCAS.findIndex(([d, h]) => a >= d && a <= h);
 
-// Lo que devuelve mi_album(). tengo: { «1981-j345»: cuántas }, sin contar las ofrecidas. nuevas: las que todavía no se pegaron.
-export const VACIO = { dia: null, sobres: 0, tengo: {}, nuevas: [], pedidos: [], cambios: [] };
+// Lo que devuelve mi_album(). sobres: todos, y extra, cuántos de ésos son ganados. ganados: { motivo: cuántos hoy }. premios: los que falta avisar.
+// tengo: { «1981-j345»: cuántas }, sin contar las ofrecidas. nuevas: las que todavía no se pegaron.
+export const VACIO = { dia: null, sobres: 0, extra: 0, racha: 0, codigo: '', juegos: 0, ganados: {}, premios: [], tengo: {}, nuevas: [], pedidos: [], cambios: [] };
 export const repetidas = E => Object.values(E.tengo).reduce((s, n) => s + n - 1, 0);

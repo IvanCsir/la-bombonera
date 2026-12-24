@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<!-- Hace fotos/album-tapa.webp y fotos/album-sobre.webp: el libro cerrado y el sobre del álbum, modelados y con luz.
+     Servir la carpeta del sitio, abrir scripts/album/objetos.html y tocar cada imagen para bajarla.
+     La foto de la tapa es de dominio público (El Gráfico 2253, en creditos.html). -->
+<html lang="es-AR"><head><meta charset="utf-8"><title>Tapa y sobre</title>
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@75..150,500..900&display=block" rel="stylesheet">
+<style>body{background:#2c4a34;font:16px sans-serif;color:#fff}img{height:86vh;margin:1rem}</style>
+<script type="importmap">{"imports":{"three":"../../vendor/three/build/three.module.min.js"}}</script></head>
+<body><script type="module">
+import * as T from 'three';
+const AZUL = '#0b3a9b', MARINO = '#051d56', ORO = '#ffc629';
+const imagen = src => new Promise((si, no) => { const i = new Image(); i.onload = () => si(i); i.onerror = no; i.src = src; });
+const [foto, escudo] = await Promise.all([imagen('../../fotos/hojas/grafico-2253.jpg'), imagen('../../fotos/escudo.svg')]);
+await document.fonts.load('900 100px Anybody', 'El álbum');
+const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
+function letra(x, t, px, py, alto, color, { ancho = 'expanded', peso = 900, alinear = 'left', max } = {}) {
+  x.font = `${peso} ${alto}px Anybody`; x.fontStretch = ancho; x.textAlign = alinear; x.fillStyle = color; x.letterSpacing = `${-alto * .025}px`;
+  if (max) { const m = x.measureText(t).width; if (m > max) return letra(x, t, px, py, alto * max / m, color, { ancho, peso, alinear }); }
+  x.fillText(t, px, py);
+}
+const ponerEscudo = (x, cx, cy, alto) => { const w = alto * escudo.width / escudo.height; x.save(); x.shadowColor = 'rgba(2,14,44,.55)'; x.shadowBlur = alto * .07; x.shadowOffsetY = alto * .025; x.drawImage(escudo, cx - w / 2, cy - alto / 2, w, alto); x.restore(); };
+
+// ---- Los dibujos ----
+function dibujoTapa() {
+  const W = 1360, H = 1840, [c, x] = lienzo(W, H), franja = H * .765;
+  const alto = 977, ancho = alto * W / franja;
+  x.drawImage(foto, 336, 0, ancho, alto, 0, 0, W, franja);
+  // arriba, azul para que se lea el título; abajo, la foto con su color
+  x.globalCompositeOperation = 'multiply';
+  let g = x.createLinearGradient(0, 0, 0, franja);
+  g.addColorStop(0, '#0f48bd'); g.addColorStop(.33, '#2a62d0'); g.addColorStop(.58, '#dfe8fb'); g.addColorStop(1, '#fff');
+  x.fillStyle = g; x.fillRect(0, 0, W, franja);
+  x.globalCompositeOperation = 'source-over';
+  g = x.createLinearGradient(0, 0, 0, franja * .55); g.addColorStop(0, 'rgba(11,58,155,.8)'); g.addColorStop(.6, 'rgba(11,58,155,.5)'); g.addColorStop(1, 'rgba(11,58,155,0)');
+  x.fillStyle = g; x.fillRect(0, 0, W, franja);
+  x.fillStyle = ORO; x.fillRect(0, franja, W, H);
+  x.fillStyle = MARINO; x.fillRect(0, H - 70, W, 70);
+  x.save(); x.shadowColor = 'rgba(5,29,86,.6)'; x.shadowBlur = 30; x.shadowOffsetY = 8;
+  letra(x, 'El', 130, 300, 290, '#fff', { ancho: 'extra-expanded' });
+  letra(x, 'álbum', 130, 560, 290, '#fff', { ancho: 'extra-expanded', max: 1130 });
+  x.restore();
+  letra(x, '1908', 130, franja + 175, 165, MARINO); letra(x, 'a hoy', 130, franja + 310, 120, MARINO);
+  ponerEscudo(x, W - 330, franja + 20, 590);
+  return c;
+}
+function dibujoSobre() {
+  const W = 1240, H = 2000, [c, x] = lienzo(W, H);
+  x.fillStyle = AZUL; x.fillRect(0, 0, W, H);
+  // rayos desde el escudo
+  x.save(); x.translate(W / 2, H * .53);
+  for (let i = 0; i < 36; i++) { x.rotate(Math.PI / 18); x.fillStyle = i % 2 ? '#1550c8' : '#0a3288'; x.beginPath(); x.moveTo(0, 0); x.lineTo(2000, -88); x.lineTo(2000, 88); x.fill(); }
+  x.restore();
+  x.fillStyle = MARINO; x.fillRect(0, H * .4 - 16, W, H * .27 + 32);
+  x.fillStyle = ORO; x.fillRect(0, H * .4, W, H * .27);
+  x.save(); x.shadowColor = 'rgba(5,29,86,.7)'; x.shadowBlur = 26; x.shadowOffsetY = 8;
+  letra(x, 'El álbum', W / 2, H * .222, 230, '#fff', { alinear: 'center', max: 1000 });
+  letra(x, 'de Boca', W / 2, H * .31, 230, ORO, { alinear: 'center', max: 830 });
+  letra(x, '12 figuritas', W / 2, H * .845, 150, '#fff', { alinear: 'center', max: 860 });
+  x.restore();
+  ponerEscudo(x, W / 2, H * .54, 760);
+  // las puntas, metalizadas y dentadas
+  for (const y of [0, H * .93]) { x.fillStyle = '#0a3288'; x.fillRect(0, y, W, H * .07); }
+  x.globalCompositeOperation = 'destination-out';
+  const n = 40, d = W / n;
+  for (let i = 0; i < n; i++) for (const [y, s] of [[0, 1], [H, -1]]) { x.beginPath(); x.moveTo(i * d, y); x.lineTo((i + .5) * d, y + s * 22); x.lineTo((i + 1) * d, y); x.fill(); }
+  return c;
+}
+
+// ---- La luz: paneles que se reflejan en el brillo ----
+const render = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+render.setClearColor(0, 0);
+function estudio(paneles, fondo) {
+  const s = new T.Scene(); s.background = new T.Color(fondo);
+  for (const [px, py, pz, w, h, luz] of paneles) { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(luz, luz, luz * 1.03), side: T.DoubleSide })); m.position.set(px, py, pz); m.lookAt(0, 0, 0); s.add(m); }
+  return new T.PMREMGenerator(render).fromScene(s, .015).texture;
+}
+const textura = c => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 16; return t; };
+function sacar(escena, ancho, alto, salida) {
+  render.setSize(ancho * 2, alto * 2);
+  const cam = new T.PerspectiveCamera(14, ancho / alto, 1, 400); cam.position.z = 90;
+  render.render(escena, cam);
+  // recorta lo transparente y lo achica a la medida final
+  const [c, x] = lienzo(ancho * 2, alto * 2); x.drawImage(render.domElement, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height).data; let a = c.width, b = c.height, e = 0, f = 0;
+  for (let y = 0; y < c.height; y++) for (let i = 0; i < c.width; i++) if (d[(y * c.width + i) * 4 + 3] > 12) { a = Math.min(a, i); e = Math.max(e, i); b = Math.min(b, y); f = Math.max(f, y); }
+  const w = e - a + 1, h = f - b + 1, [r, z] = lienzo(Math.round(salida * w / h), salida);
+  z.imageSmoothingQuality = 'high'; z.drawImage(c, a, b, w, h, 0, 0, r.width, r.height);
+  return r;
+}
+function mostrar(nombre, c) {
+  const url = c.toDataURL('image/webp', .9), a = document.createElement('a');
+  a.href = url; a.download = `${nombre}.webp`; a.id = nombre; a.innerHTML = `<img src="${url}" alt="${c.width} x ${c.height}">`;
+  document.body.append(a);
+}
+
+// ---- El sobre: inflado en el medio, chato en las puntas y con arrugas que salen de ellas ----
+{
+  const W = 12.4, H = 20, geo = new T.PlaneGeometry(W, H, 420, 680), p = geo.attributes.position, suave = (a, b, v) => { v = Math.min(1, Math.max(0, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i) / W * 2, v = p.getY(i) / H * 2, punta = 1 - Math.abs(v), dentro = suave(.13, .5, punta), lado = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), 2.6)), .62);
+    let z = 1.45 * lado * (.12 + .88 * dentro) * suave(.12, .2, punta);
+    // arrugas: finas junto a la punta, se abren hacia el medio
+    const s = Math.sign(v), cerca = suave(.13, .17, punta) * (1 - suave(.17, .55, punta)), k = u / (1 + punta * .7);
+    z += cerca * lado * (.13 * Math.sin(k * 17 + s * 1.3 + Math.sin(k * 5) * 1.6) + .07 * Math.sin(k * 33 + s * 2 + v * 5));
+    z += lado * dentro * (.045 * Math.sin(u * 4.2 + v * 6.3 + 1) + .035 * Math.sin(u * 7 - v * 9.1) + .03 * Math.sin(v * 15 + u * 3.3));
+    const orilla = suave(.72, .97, Math.abs(u)) * dentro; z += orilla * .05 * Math.sin(v * 38 + u * 4 + Math.sin(v * 11) * 2);
+    if (punta < .135) z += .055 * Math.sin(p.getX(i) * 17) * suave(.135, .12, punta); // el termosellado
+    p.setZ(i, z);
+  }
+  geo.computeVertexNormals();
+  const s = new T.Scene();
+  s.environment = estudio([[-26, 10, 24, 9, 52, 9], [24, 22, 22, 26, 7, 6], [30, -8, 14, 6, 40, 4], [0, -34, 20, 40, 8, 1.6], [4, 4, 46, 40, 40, .75]], 0x3a4a70);
+  const m = new T.Mesh(geo, new T.MeshPhysicalMaterial({ map: textura(dibujoSobre()), alphaTest: .5, metalness: .45, roughness: .3, clearcoat: .7, clearcoatRoughness: .16, envMapIntensity: 1.05 }));
+  s.add(m, new T.AmbientLight(0xffffff, .9));
+  const l = new T.DirectionalLight(0xffffff, 1.5); l.position.set(-14, 16, 26); s.add(l);
+  mostrar('album-sobre', sacar(s, 760, 1100, 1000));
+}
+
+// ---- El libro: tapas duras con lomo, y las hojas entre las dos ----
+{
+  const W = 13.6, H = 18.4, G = 2.1, R = .42, s = new T.Scene(), libro = new T.Group();
+  const forma = (w, h, r, x0 = 0) => { const f = new T.Shape(), a = x0, b = x0 + w, y = h / 2; f.moveTo(a, -y); f.lineTo(b - r, -y); f.quadraticCurveTo(b, -y, b, -y + r); f.lineTo(b, y - r); f.quadraticCurveTo(b, y, b - r, y); f.lineTo(a, y); f.closePath(); return f; };
+  const tapa = new T.ExtrudeGeometry(forma(W, H, R), { depth: .2, bevelEnabled: true, bevelSize: .05, bevelThickness: .05, bevelSegments: 4, curveSegments: 16 });
+  const canto = new T.MeshPhysicalMaterial({ color: AZUL, roughness: .4, clearcoat: .6 });
+  const atras = new T.Mesh(tapa, canto), delante = new T.Mesh(tapa, canto); atras.position.z = -.25; delante.position.z = G;
+  // la cara impresa va aparte, para que la canaleta del lomo se hunda
+  const cara = new T.PlaneGeometry(W, H, 500, 40), p = cara.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i) + W / 2; p.setZ(i, -.06 * Math.exp(-(((x - .85) / .1) ** 2))); }
+  cara.computeVertexNormals();
+  const [mc, mx] = lienzo(1360, 1840); mx.fillStyle = '#fff'; mx.beginPath(); mx.roundRect(0, 0, 1360, 1840, [0, 42, 42, 0]); mx.fill();
+  const dibujo = dibujoTapa(), dx = dibujo.getContext('2d'); dx.globalCompositeOperation = 'destination-in'; dx.drawImage(mc, 0, 0);
+  const impresa = new T.Mesh(cara, new T.MeshPhysicalMaterial({ map: textura(dibujo), transparent: true, roughness: .42, specularIntensity: .5, clearcoat: .22, clearcoatRoughness: .2, envMapIntensity: .45 }));
+  impresa.position.set(W / 2, 0, G + .25 + .065);
+  // el canto de las hojas: una línea por pliego
+  const [hc, hx] = lienzo(256, 8); for (let i = 0; i < 256; i++) { const t = 214 + ((i * 7919) % 37); hx.fillStyle = i % 9 === 0 ? '#aebbd6' : `rgb(${t},${t},${Math.min(255, t + 4)})`; hx.fillRect(i, 0, 1, 8); }
+  const hojas = textura(hc), hojasV = textura(hc); hojasV.rotation = Math.PI / 2;
+  const papel = t => new T.MeshStandardMaterial({ map: t, roughness: .9 });
+  const bloque = new T.Mesh(new T.BoxGeometry(W - .2, H - .24, G), [papel(hojas), papel(hojas), papel(hojasV), papel(hojasV), papel(hojas), papel(hojas)]); bloque.position.set((W - .2) / 2 + .06, 0, G / 2);
+  const lomo = new T.Mesh(new T.BoxGeometry(.14, H, G + .4), canto); lomo.position.set(0, 0, G / 2);
+  libro.add(atras, delante, impresa, bloque, lomo);
+  for (const o of libro.children) o.position.x -= W / 2;
+  libro.rotation.set(-.09, -.3, 0);
+  s.add(libro, new T.AmbientLight(0xffffff, .75));
+  s.environment = estudio([[-30, 16, 26, 12, 40, 5], [26, 24, 16, 20, 10, 4], [36, 0, 6, 6, 40, 2.4]], 0x10182c);
+  const l = new T.DirectionalLight(0xffffff, 1.9); l.position.set(-10, 14, 26); s.add(l);
+  mostrar('album-tapa', sacar(s, 900, 1080, 1100));
+}
+document.body.dataset.listo = 1;
+</script></body></html>
